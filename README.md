@@ -70,6 +70,14 @@ Based on [fventuri/linrad](https://github.com/fventuri/linrad), 06.00pre rev 109
 
 Press `Y` in the main menu to change the appearance. Each item can be set back to the classic look, and the windows can be made movable again. The choices are stored in `par_appearance`; the format of the other `par_` files is unchanged.
 
+## First start on Windows
+
+1. The setup page opens. Choose **1 Receiver input**.
+2. For a radio on a USB cable or with its loudspeaker output connected, choose **An ordinary radio, by its sound**. Click the input, usually *USB Audio CODEC*, then the loudspeaker of the computer.
+3. Click a profile. The spectrum and waterfall open and reception starts.
+
+An ordinary radio gives only its sound, so the spectrum is 6 kHz wide at most. To see a whole band you need an SDR receiver; choose **An SDR receiver** for that. Its settings are still asked for in the original text screens.
+
 ## Profiles
 
 Press `P` in the main menu and choose what you want to receive. There are profiles for EME, weak CW, contest CW and SSB, CW and SSB at a noisy location, digital modes, MAP65, beacons, meteor scatter CW, FM and AM. Each profile keeps its own settings, noise filter and frequency, so you can switch between, for example, SSB and WSJT-X without changing anything.

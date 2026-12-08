@@ -165,6 +165,9 @@ return new_mouse_x >= b[0].x1 && new_mouse_x <= b[0].x2 &&
 #define VIEW_ZOOM_OUT 2
 #define VIEW_FULL 3
 #define VIEW_SCROLL 4
+#define VIEW_TUNE 5
+static float start_frequency;
+static double start_time=0;
 static volatile int view_request=0;
 static int view_x;
 static int view_pixels;
@@ -269,7 +272,24 @@ static void view_activity(void)
 if(leftpressed != BUTTON_RELEASED)return;
 leftpressed=BUTTON_IDLE;
 mouse_active_flag=0;
-change_view(view_request,view_x,view_pixels);
+if(view_request == VIEW_TUNE)
+  {
+  new_mix1_curx[0]=-1;
+  if(start_frequency < mix1_lowest_fq)start_frequency=mix1_lowest_fq;
+  if(start_frequency > mix1_highest_fq)start_frequency=mix1_highest_fq;
+  if(make_new_signal(0,start_frequency))
+    {
+    sc[SC_FREQ_READOUT]++;
+    if(genparm[SECOND_FFT_ENABLE] != 0)sc[SC_HG_FQ_SCALE]++;
+    sc[SC_BG_FQ_SCALE]++;
+    awake_screen();
+    }
+  if(new_baseb_flag == -1)baseb_reset_counter++;
+  }
+else
+  {
+  change_view(view_request,view_x,view_pixels);
+  }
 view_request=0;
 }
 
@@ -498,6 +518,16 @@ if(file == NULL)return;
 fprintf(file,"Noise filter [%d]\nDigital modes [%d]\nSound level set [%d]\n",
                modern_filter,modern_digital ? 1 : 0,digital_level_set ? 1 : 0);
 fclose(file);
+}
+
+// Sound from an ordinary radio on one channel of a soundcard.
+int modern_audio_input(void)
+{
+return diskread_flag < 2 && (ui.rx_input_mode&IQ_DATA) == 0 &&
+       (ui.network_flag&NET_RX_INPUT) == 0 && ui.use_extio == 0 &&
+       ui.rx_addev_no >= 0 && ui.rx_addev_no < SPECIFIC_DEVICE_CODES &&
+       ui.rx_rf_channels == 1 &&
+       ui.rx_soundcard_radio == RX_SOUNDCARD_RADIO_UNDEFINED;
 }
 
 static void next_filter(void)
@@ -1205,6 +1235,33 @@ if(blanker_factor <= 0)blanker_factor=hg.stupid_bln_factor;
 if(hg.stupid_bln_factor < 2000)hg.stupid_bln_factor*=4;
 }
 
+// Tune to the latest station when reception starts. Sound from a radio is
+// received as it is, with zero beat at 0 Hz.
+static void tune_at_start(void)
+{
+if(start_time == 0)return;
+if(mix1_selfreq[0] > 0)
+  {
+  start_time=0;
+  return;
+  }
+if(current_time()-start_time < 1.5)return;
+start_frequency=(float)fg.tune_frequency;
+if(start_frequency <= 0)
+  {
+  if(!modern_audio_input())
+    {
+    start_time=0;
+    return;
+    }
+  start_frequency=700;
+  if(rx_mode == MODE_SSB)start_frequency=(float)fabs(bg.bfo_freq);
+  if(rx_mode == MODE_FM || rx_mode == MODE_AM)start_frequency=3000;
+  }
+request_view(VIEW_TUNE,0,0);
+start_time=current_time();
+}
+
 // Called by the screen thread when the main spectrum has been updated.
 void modern_rx_update(void)
 {
@@ -1216,6 +1273,7 @@ if(palette_request != 0)
   }
 peak_clear_pending=FALSE;
 if(modern.layout != 0)return;
+tune_at_start();
 unlock_blanker();
 set_digital_level();
 i=tool_at(new_mouse_x,new_mouse_y);
@@ -1236,6 +1294,7 @@ if(!mouse_inhibit && numinput_flag == 0)
 void modern_rx_start(void)
 {
 load_filter();
+start_time=current_time();
 filter_changed=TRUE;
 level_sum=0;
 level_count=0;

@@ -462,6 +462,15 @@ while(t1 < 0.7F)
 // The digital profile has a wider filter.
 if(profile[no].digital)n--;
 genparm[MIX1_BANDWIDTH_REDUCTION_N]+=n;
+// The transforms become very small at a low speed. Use a better resolution.
+if(speed < 24000 && genparm[FIRST_FFT_BANDWIDTH] > 1000)
+            genparm[FIRST_FFT_BANDWIDTH]=rx_mode == MODE_HSMS ? 4000 : 1000;
+// Some limits depend on the size of the transforms.
+get_wideband_sizes();
+i=(fft1_n-4)&0xfffe;
+if(genparm[FIRST_BCKFFT_ATT_N] > i)genparm[FIRST_BCKFFT_ATT_N]=i;
+if(genparm[SECOND_FFT_ENABLE] != 0 && genparm[SECOND_FFT_ATT_N] > fft2_n-2)
+                                      genparm[SECOND_FFT_ATT_N]=fft2_n-2;
 fix_limits(&imax,&imin,MIX1_BANDWIDTH_REDUCTION_N);
 if(genparm[MIX1_BANDWIDTH_REDUCTION_N] > imax)
                            genparm[MIX1_BANDWIDTH_REDUCTION_N]=imax;
@@ -626,7 +635,146 @@ uiparm_change_flag=FALSE;
 return TRUE;
 }
 
-static void hardware_page(void)
+int modern_start_mode=-1;
+
+#if(OSNUM == OSNUM_WINDOWS)
+#define MAX_SOUND 20
+static const char sound_key[MAX_SOUND+1]="123456789ABCDEFGHIJK";
+
+static const char *sound_error(int err)
+{
+switch(err)
+  {
+  case 2:
+  return "The device is not connected. Choose another one.";
+
+  case 4:
+  return "Another program uses this device. Close it and try again.";
+
+  case 32:
+  return "The device does not support the format. Choose another one.";
+  }
+return "Windows can not open this device. Choose another one.";
+}
+
+// List the soundcards. Returns the number of the device, -1 for back and -2
+// for no sound.
+static int sound_page(int output, const char *msg)
+{
+static char names[MAX_SOUND][40], num[MAX_SOUND][2];
+int i, n, y, w, key;
+n=modern_sound_devices(output,names,MAX_SOUND);
+clear_screen();
+modern_page(output ? "Where should the sound come out?" :
+                     "Where does the radio come in?",
+                     "click or press the key, Enter to go back");
+y=4*text_height;
+w=screen_width-4*text_width;
+if(n == 0)
+  {
+  modern_write_at(2*text_width,y,14,output ?
+         "Windows reports no sound output." :
+         "Windows reports no sound input. Connect the radio and come back.");
+  y+=2*text_height;
+  }
+for(i=0; i<n; i++)
+  {
+  num[i][0]=sound_key[i];
+  num[i][1]=0;
+  y=modern_item(sound_key[i],2*text_width,y,w,1,num[i],names[i],
+         strstr(names[i],"USB Audio CODEC") != NULL ?
+                                       "the USB sound of most radios" : "");
+  }
+if(output)
+  {
+  y+=text_height/2;
+  y=modern_item('Z',2*text_width,y,w,1,"Z","No sound","only the graphs");
+  }
+y+=text_height/2;
+y=modern_item(10,2*text_width,y,w,5,"Enter","Back",NULL);
+y+=text_height;
+if(msg[0] != 0)modern_write_at(2*text_width,y,12,msg);
+y+=2*text_height;
+if(output)
+  {
+  modern_write_at(2*text_width,y,8,
+    "Choose the loudspeaker or headphones of the computer, not the radio.");
+  y+=text_height;
+  modern_write_at(2*text_width,y,8,
+    "For WSJT-X, choose the input side of a virtual audio cable.");
+  }
+else
+  {
+  modern_write_at(2*text_width,y,8,
+    "Radio on a USB cable: usually named USB Audio CODEC.");
+  y+=text_height;
+  modern_write_at(2*text_width,y,8,
+    "Loudspeaker of the radio: the microphone or line input.");
+  }
+modern_page_wait();
+if(kill_all_flag)return -1;
+key=lir_inkey;
+lir_inkey=0;
+if(key >= 'a' && key <= 'z')key+='A'-'a';
+if(output && key == 'Z')return -2;
+for(i=0; i<n; i++)if(key == sound_key[i])return i;
+return -1;
+}
+
+static int output_page(void)
+{
+int i, err;
+const char *msg;
+msg="";
+again:;
+i=sound_page(TRUE,msg);
+if(kill_all_flag || i == -1)return FALSE;
+if(i == -2)
+  {
+  ui.rx_dadev_no=DISABLED_DEVICE_CODE;
+  ui.rx_max_da_bytes=2;
+  ui.rx_max_da_channels=2;
+  ui.rx_min_da_bytes=1;
+  ui.rx_min_da_channels=1;
+  ui.rx_min_da_speed=5000;
+  ui.rx_max_da_speed=1000000;
+  }
+else
+  {
+  err=modern_use_sound_output(i);
+  if(err != 0)
+    {
+    msg=sound_error(err);
+    goto again;
+    }
+  }
+save_uiparm();
+uiparm_change_flag=TRUE;
+return TRUE;
+}
+
+static int input_page(void)
+{
+int i, err;
+const char *msg;
+msg="";
+again:;
+i=sound_page(FALSE,msg);
+if(kill_all_flag || i < 0)return FALSE;
+// The sound of a radio is not wider than 6 kHz.
+err=modern_use_sound_input(i,12000);
+if(err != 0)
+  {
+  msg=sound_error(err);
+  goto again;
+  }
+save_uiparm();
+uiparm_change_flag=TRUE;
+return TRUE;
+}
+#endif
+
+static void sdr_page(void)
 {
 int y;
 clear_screen();
@@ -644,9 +792,6 @@ modern_write_at(2*text_width,y,15,"4.  Choose X to come back here.");
 y+=2*text_height;
 modern_write_at(2*text_width,y,8,
          "Lines that start with a letter can be clicked with the mouse.");
-y+=text_height;
-modern_write_at(2*text_width,y,8,
-         "To play recordings only: A, then Z (Disable), then Z for no sound.");
 y+=2*text_height;
 modern_item(10,2*text_width,y,40*text_width,5,"Enter","Continue",NULL);
 modern_page_wait();
@@ -659,12 +804,59 @@ save_uiparm();
 uiparm_change_flag=TRUE;
 }
 
+// Returns TRUE when both input and output are chosen.
+static int hardware_page(void)
+{
+#if(OSNUM == OSNUM_WINDOWS)
+int y, w;
+clear_screen();
+modern_page("What is connected to the computer?",
+                         "click or press the key, Enter to go back");
+y=4*text_height;
+w=screen_width-4*text_width;
+y=modern_item('1',2*text_width,y,w,1,"1","An ordinary radio, by its sound",
+                    "IC-705, FT-991, TS-590: USB cable or loudspeaker output");
+y=modern_item('2',2*text_width,y,w,1,"2","An SDR receiver",
+                    "RTL-SDR, Airspy, SDRplay, Perseus, network, I/Q on a soundcard");
+y=modern_item('3',2*text_width,y,w,1,"3","Nothing, I only play recordings","");
+y+=text_height/2;
+modern_item(10,2*text_width,y,w,5,"Enter","Back",NULL);
+modern_page_wait();
+if(kill_all_flag)return FALSE;
+switch(lir_inkey)
+  {
+  case '1':
+  if(!input_page())return FALSE;
+  return output_page();
+
+  case '2':
+  sdr_page();
+  return FALSE;
+
+  case '3':
+  ui.rx_addev_no=DISABLED_DEVICE_CODE;
+  ui.rx_ad_speed=0;
+  ui.network_flag&=~NET_RX_INPUT;
+  save_uiparm();
+  output_page();
+  return FALSE;
+  }
+return FALSE;
+#else
+sdr_page();
+return FALSE;
+#endif
+}
+
 void modern_setup_wizard(void)
 {
 static const int size[5]={100,90,80,65,50};
 static const char *level[3]={"Newcomer, only the most important settings",
                   "Normal","Expert, all settings"};
 char source[256], input[320], output[80], window[80], profiles[200], msg[200];
+#if(OSNUM == OSNUM_WINDOWS)
+static char sound[MAX_SOUND][40];
+#endif
 int i, y, w, n;
 msg[0]=0;
 lir_set_title("Setup");
@@ -693,7 +885,18 @@ switch(ui.rx_dadev_no)
 
   default:
   sprintf(output,"device %d",ui.rx_dadev_no);
+#if(OSNUM == OSNUM_WINDOWS)
+  n=modern_sound_devices(TRUE,sound,MAX_SOUND);
+  if((ui.use_alsa&PORTAUDIO_RX_OUT) == 0 && ui.rx_dadev_no >= 0 &&
+               ui.rx_dadev_no < n)strcpy(output,sound[ui.rx_dadev_no]);
+#endif
   }
+#if(OSNUM == OSNUM_WINDOWS)
+n=modern_sound_devices(FALSE,sound,MAX_SOUND);
+if(modern_audio_input() && (ui.use_alsa&PORTAUDIO_RX_IN) == 0 &&
+      ui.rx_addev_no < n)sprintf(input,"Radio sound from %s",
+                                                   sound[ui.rx_addev_no]);
+#endif
 profiles[0]=0;
 for(i=0; i<=MODE_QRSS; i++)
   {
@@ -718,18 +921,24 @@ else
 y=4*text_height;
 w=screen_width-4*text_width;
 y=modern_item('1',2*text_width,y,w,1,"1","Receiver input",input);
-y=modern_item('1',2*text_width,y,w,1,"1","Sound output",output);
-y=modern_item('2',2*text_width,y,w,1,"2","Operating modes",profiles);
+#if(OSNUM == OSNUM_WINDOWS)
+y=modern_item('2',2*text_width,y,w,1,"2","Sound output",output);
+#else
+y=modern_item('2',2*text_width,y,w,1,"2","Sound output",output);
+#endif
+y=modern_item('3',2*text_width,y,w,1,"3","Profile",profiles);
 y+=text_height/2;
 i=ui.operator_skil-OPERATOR_SKIL_NEWCOMER;
 if(i < 0 || i > 2)i=1;
-y=modern_item('3',2*text_width,y,w,1,"3","Experience",level[i]);
-y=modern_item('4',2*text_width,y,w,1,"4","Window size",window);
-y=modern_item('5',2*text_width,y,w,1,"5","Appearance","colours, text size");
+y=modern_item('4',2*text_width,y,w,1,"4","Experience",level[i]);
+y=modern_item('5',2*text_width,y,w,1,"5","Window size",window);
+y=modern_item('6',2*text_width,y,w,1,"6","Appearance","colours, text size");
 y+=text_height/2;
 y=modern_item(10,2*text_width,y,w,5,"Enter","Save and go to the main menu",
                                                                     NULL);
 y+=text_height;
+if(msg[0] == 0 && ui.rx_addev_no == UNDEFINED_DEVICE_CODE)strcpy(msg,
+ "Start with 1. The spectrum and waterfall open when you have chosen a profile.");
 if(msg[0] != 0)modern_write_at(2*text_width,y,14,msg);
 modern_page_wait();
 if(kill_all_flag)return;
@@ -737,27 +946,46 @@ msg[0]=0;
 switch(lir_inkey)
   {
   case '1':
-  hardware_page();
+  if(!hardware_page())
+    {
+    if(kill_all_flag)return;
+    break;
+    }
+  goto choose_profile;
+
+  case '2':
+#if(OSNUM == OSNUM_WINDOWS)
+  output_page();
+#else
+  sdr_page();
+#endif
   if(kill_all_flag)return;
   break;
 
-  case '2':
+  case '3':
   if(ui.rx_ad_speed <= 0 && ui.rx_addev_no != DISABLED_DEVICE_CODE)
     {
     strcpy(msg,"Choose the receiver input first. The settings depend on it.");
     break;
     }
-  profile_page(msg);
+choose_profile:;
+  i=profile_page(msg);
   if(kill_all_flag)return;
+  if(i >= 0 && input_ready() && ui.rx_dadev_no != UNDEFINED_DEVICE_CODE)
+    {
+// Everything is there, start to receive.
+    modern_start_mode=i;
+    goto save_and_leave;
+    }
   break;
 
-  case '3':
+  case '4':
   ui.operator_skil++;
   if(ui.operator_skil > OPERATOR_SKIL_EXPERT)
                                   ui.operator_skil=OPERATOR_SKIL_NEWCOMER;
   break;
 
-  case '4':
+  case '5':
   n=0;
   while(n < 5 && size[n] != ui.screen_width_factor)n++;
   n++;
@@ -766,7 +994,7 @@ switch(lir_inkey)
   ui.screen_height_factor=size[n];
   break;
 
-  case '5':
+  case '6':
   modern_appearance_menu();
   if(kill_all_flag)return;
   break;
@@ -776,6 +1004,7 @@ switch(lir_inkey)
   case 'X':
   case 'x':
   case X_ESC_SYM:
+save_and_leave:;
   save_uiparm();
   if(save_userint())
     {
@@ -783,6 +1012,7 @@ switch(lir_inkey)
     lir_inkey=0;
     return;
     }
+  modern_start_mode=-1;
   sprintf(msg,"Could not write %s in the current folder.",userint_filename);
   break;
   }

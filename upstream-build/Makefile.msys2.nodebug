@@ -508,7 +508,7 @@ winvar.oz: Makefile winvar.c wdef.h globdef.h uidef.h fft1def.h fft2def.h \
 	fft3def.h screendef.h sigdef.h seldef.h blnkdef.h caldef.h txdef.h \
 	vernr.h keyboard_def.h thrdef.h osnum.h
 	$(WINWCC) winvar.c $(CFW) winvar.oz
-wsetad.oz: Makefile wsetad.c wdef.h globdef.h uidef.h fft1def.h fft2def.h fft3def.h \
+wsetad.oz: Makefile wsetad.c modern_sound.c modern_ui.h wdef.h globdef.h uidef.h fft1def.h fft2def.h fft3def.h \
 	screendef.h sigdef.h seldef.h blnkdef.h caldef.h sdrdef.h txdef.h \
 	vernr.h keyboard_def.h hwaredef.h options.h bufbars.h osnum.h \
 	wscreen.h thrdef.h timing_setup.c input_speed.c 
@@ -802,7 +802,7 @@ winvar.ox: Makefile winvar.c wdef.h globdef.h uidef.h fft1def.h fft2def.h \
 	fft3def.h screendef.h sigdef.h seldef.h blnkdef.h caldef.h txdef.h \
 	vernr.h keyboard_def.h thrdef.h osnum.h
 	$(WINWCC64) winvar.c $(CFW64) winvar.ox
-wsetad.ox: Makefile wsetad.c wdef.h globdef.h uidef.h fft1def.h fft2def.h fft3def.h \
+wsetad.ox: Makefile wsetad.c modern_sound.c modern_ui.h wdef.h globdef.h uidef.h fft1def.h fft2def.h fft3def.h \
 	screendef.h sigdef.h seldef.h blnkdef.h caldef.h sdrdef.h txdef.h \
 	vernr.h keyboard_def.h hwaredef.h options.h bufbars.h wscreen.h \
 	thrdef.h timing_setup.c input_speed.c osnum.h 

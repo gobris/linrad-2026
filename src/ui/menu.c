@@ -2731,7 +2731,12 @@ if(ui.operator_skil == OPERATOR_SKIL_EXPERT && first_keypress == 0 &&
   }
 else
   {    
-  if(first_keypress > 1)
+  if(modern_start_mode >= 0)
+    {
+    lir_inkey='A'+modern_start_mode;
+    modern_start_mode=-1;
+    }
+  else if(first_keypress > 1)
     {
     lir_inkey=first_keypress;
     lir_sleep(300000);

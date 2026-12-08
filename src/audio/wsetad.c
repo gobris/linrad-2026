@@ -41,6 +41,9 @@
 #include "padef.h"
 #include "wscreen.h"
 
+#include "modern_ui.h"
+#include "modern_sound.c"
+
 WAVEFORMATEXTENSIBLE fmt;
 int select_portaudio_dll(void);
 
@@ -345,8 +348,8 @@ if( allow_wse_parport != 0)
 return 100;
 }
 
-VOID CALLBACK mme_callback_rxad1(HWAVEIN hwi, UINT iMsg, DWORD dwInst,
-                         DWORD dwParam1, DWORD dwParam2)
+VOID CALLBACK mme_callback_rxad1(HWAVEIN hwi, UINT iMsg, DWORD_PTR dwInst,
+                         DWORD_PTR dwParam1, DWORD_PTR dwParam2)
 {
 (void) hwi;
 (void) dwInst;
@@ -379,8 +382,8 @@ else
   }
 }
 
-VOID CALLBACK mme_callback_rxad2(HWAVEIN hwi, UINT iMsg, DWORD dwInst,
-                         DWORD dwParam1, DWORD dwParam2)
+VOID CALLBACK mme_callback_rxad2(HWAVEIN hwi, UINT iMsg, DWORD_PTR dwInst,
+                         DWORD_PTR dwParam1, DWORD_PTR dwParam2)
 {
 (void) hwi;
 (void) dwInst;
@@ -427,8 +430,8 @@ int lir_tx_input_samples(void)
 return 0;
 }
 
-VOID CALLBACK mme_callback_txad(HWAVEIN hwi, UINT iMsg, DWORD dwInst,
-                         size_t dwParam1, DWORD dwParam2)
+VOID CALLBACK mme_callback_txad(HWAVEIN hwi, UINT iMsg, DWORD_PTR dwInst,
+                         DWORD_PTR dwParam1, DWORD_PTR dwParam2)
 {
 (void) hwi;
 (void) dwInst;
@@ -509,8 +512,8 @@ if(mmrs != MMSYSERR_NOERROR)
   }
 }
 
-VOID CALLBACK rxda_mme_callback(HWAVEOUT hwi, UINT iMsg, DWORD dwInst,
-                         DWORD dwParam1, DWORD dwParam2)
+VOID CALLBACK rxda_mme_callback(HWAVEOUT hwi, UINT iMsg, DWORD_PTR dwInst,
+                         DWORD_PTR dwParam1, DWORD_PTR dwParam2)
 {
 (void) hwi;
 (void) dwInst;
@@ -535,8 +538,8 @@ else
   }
 }
 
-VOID CALLBACK txda_mme_callback(HWAVEOUT hwi, UINT iMsg, DWORD dwInst,
-                         DWORD dwParam1, DWORD dwParam2)
+VOID CALLBACK txda_mme_callback(HWAVEOUT hwi, UINT iMsg, DWORD_PTR dwInst,
+                         DWORD_PTR dwParam1, DWORD_PTR dwParam2)
 {
 (void)hwi;
 (void)dwInst;

@@ -956,6 +956,12 @@ if(modern.layout == 0 && leftpressed != BUTTON_RELEASED)
   select_time=0;
   }
 wide_graph_selfreq();
+// Remember the station for the next start.
+if(leftpressed == BUTTON_IDLE && mix1_selfreq[0] > 0)
+  {
+  fg.tune_frequency=mix1_selfreq[0];
+  make_modepar_file(GRAPHTYPE_FG);
+  }
 }
 
 void mouse_on_wide_graph(void)

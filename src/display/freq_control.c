@@ -23,6 +23,7 @@
 
 #include "osnum.h"
 #include "globdef.h"
+#include "modern_ui.h"
 #include "uidef.h"
 #include "seldef.h"
 #include "screendef.h"
@@ -537,6 +538,12 @@ if (read_modepar_file(GRAPHTYPE_FG) == 0)
     fg.gain=0;
     fg.gain_increment=0;
     fg.passband_increment=0.05;
+    if(modern_audio_input())
+      {
+// Sound from a radio. The scale shows the frequency of the sound.
+      fg.passband_center=0.000001*ui.rx_ad_speed/4;
+      fg.passband_increment=0.0001;
+      }
     break;
     }
   make_modepar_file(GRAPHTYPE_FG);

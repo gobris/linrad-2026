@@ -4251,7 +4251,8 @@ bg_default:;
   if(modern_digital)bg.bfo_freq-=100;
 // A negative value is upper sideband. Digital modes always use it, speech
 // above 10 MHz.
-  if(modern_digital || (rx_mode == MODE_SSB && fg.passband_center > 10))
+  if(modern_digital || (rx_mode == MODE_SSB &&
+                     (fg.passband_center > 10 || modern_audio_input())))
                                                   bg.bfo_freq=-bg.bfo_freq;
   bg.check=BG_VERNR;
   bg.fft_avgnum=50;
