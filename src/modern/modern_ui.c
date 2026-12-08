@@ -776,7 +776,7 @@ x=gap;
 y=ytop;
 modern_write(x,y,14,"RECEIVE",30);
 y+=2*text_height;
-y=add_item('P',x,y,w,1,"P","Profiles","EME, contest, WSJT-X, noisy location");
+y=add_item('P',x,y,w,1,"P","Profiles","EME, contest, WSJT-X");
 if(ui.rx_addev_no != DISABLED_DEVICE_CODE)
   {
   for(i=0; i<MAX_RX_MODE; i++)
