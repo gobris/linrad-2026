@@ -9,6 +9,7 @@
 #include "fft2def.h"
 #include "seldef.h"
 #include "blnkdef.h"
+#include "modern_nr.c"
 #if(OSNUM == OSNUM_LINUX)
 #include <pthread.h>
 #include <sys/resource.h>
@@ -432,7 +433,8 @@ int x1,x2;
 #define TOOL_PEAK 2
 #define TOOL_RECORD 7
 #define TOOL_AUDIO 8
-#define MAX_TOOL 10
+#define TOOL_FILTER 9
+#define MAX_TOOL 11
 static TOOL tool[MAX_TOOL]={
 {'X',"Menu","Stop and go back to the menu. Key X",0,0},
 {'P',"Colours","Next waterfall colours. Key P",0,0},
@@ -443,7 +445,157 @@ static TOOL tool[MAX_TOOL]={
 {'K',"Full","See the entire range. Key K",0,0},
 {'S',"Rec IQ","Record the input signal to a file, again to stop. Key S",0,0},
 {'W',"Rec audio","Record the sound to a WAV file, again to stop. Key W",0,0},
+{'D',"Filter: SMPS/LED","Noise filter for the sound: off, hiss, SMPS/LED, strong. Key D",0,0},
 {'J',"Help","Show all keyboard commands. Key J",0,0}};
+
+// ********************  noise filter for the sound  ***************
+
+// The settings belong to the receive mode and are stored in par_xxx_nf.
+int modern_filter=0;
+int modern_digital=FALSE;
+static int digital_level_set=TRUE;
+static int filter_changed=FALSE;
+static double level_sum=0;
+static int level_count=0;
+static volatile float level_factor=0;
+
+static void filter_filename(char *s)
+{
+sprintf(s,"%s_nf",rxpar_filenames[rx_mode]);
+}
+
+static void load_filter(void)
+{
+char s[80], line[120];
+FILE *file;
+int i;
+modern_filter=0;
+modern_digital=FALSE;
+digital_level_set=TRUE;
+if(rx_mode < 0 || rx_mode > MODE_QRSS)return;
+filter_filename(s);
+file=fopen(s,"r");
+if(file == NULL)return;
+while(fgets(line,sizeof(line),file) != NULL)
+  {
+  if(sscanf(line,"Noise filter [%d]",&i) == 1 && i >= 0 && i <= 3)
+                                                         modern_filter=i;
+  if(sscanf(line,"Digital modes [%d]",&i) == 1)modern_digital=(i == 1);
+  if(sscanf(line,"Sound level set [%d]",&i) == 1)digital_level_set=(i != 0);
+  }
+fclose(file);
+if(modern_digital)modern_filter=0;
+}
+
+static void save_filter(void)
+{
+char s[80];
+FILE *file;
+if(rx_mode < 0 || rx_mode > MODE_QRSS)return;
+filter_filename(s);
+file=fopen(s,"w");
+if(file == NULL)return;
+fprintf(file,"Noise filter [%d]\nDigital modes [%d]\nSound level set [%d]\n",
+               modern_filter,modern_digital ? 1 : 0,digital_level_set ? 1 : 0);
+fclose(file);
+}
+
+static void next_filter(void)
+{
+// Programs that decode digital modes need the sound unchanged.
+if(modern_digital)return;
+modern_filter=(modern_filter+1)&3;
+filter_changed=TRUE;
+save_filter();
+}
+
+// Called by init_baseband_graph() when there are no stored values.
+void modern_baseband_defaults(void)
+{
+load_filter();
+if(!modern_digital)return;
+// Flat from 200 to 4800 Hz and constant gain.
+bg.filter_flat=2300;
+bg.filter_curv=0;
+bg.agc_flag=0;
+bg.output_gain=500;
+}
+
+// Called by rx_output() for each sample on the way to the soundcard, after
+// the network has got its copy. b1 and b2 are NULL with one channel.
+void modern_sound_filter(double *a1, double *a2, double *b1, double *b2)
+{
+NR_CONFIG cfg;
+double x[4], rate;
+int morse, channels;
+if(modern_digital)
+  {
+  if(digital_level_set || level_factor > 0)return;
+  level_sum+=*a1**a1+*a2**a2;
+  level_count++;
+  rate=(double)genparm[DA_OUTPUT_SPEED]/daout_upsamp;
+// Skip the first second, the filters are not yet filled with data.
+  if(level_count == (int)rate)level_sum=0;
+  if(level_count < (int)(4*rate))return;
+  level_sum=sqrt(level_sum/(6*rate));
+  level_count=0;
+// Noise at 40 to 50 dB in WSJT-X leaves room for strong signals.
+  if(level_sum > 0.0001)level_factor=(float)(200/level_sum);
+  level_sum=0;
+  return;
+  }
+if(modern_filter == 0)return;
+if(filter_changed)
+  {
+  filter_changed=FALSE;
+  nr_reset();
+  }
+memset(&cfg,0,sizeof(cfg));
+morse=rx_mode == MODE_WCW || rx_mode == MODE_NCW || rx_mode == MODE_QRSS ||
+                                                      rx_mode == MODE_HSMS;
+cfg.cw=morse && rx_mode != MODE_HSMS;
+if(modern_filter == 1)cfg.hiss_db=9;
+if(modern_filter == 2)cfg.hiss_db=6;
+if(modern_filter == 3)cfg.hiss_db=15;
+if(modern_filter > 1)
+  {
+// After an FM detector the noise no longer follows the mains.
+  if(rx_mode != MODE_FM)cfg.pulses=modern_filter-1;
+// A Morse signal is also a tone.
+  if(!morse && rx_mode != MODE_FM)cfg.carriers=1;
+  }
+// High speed telegraphy is shorter than the blocks used for hiss.
+if(rx_mode == MODE_HSMS)cfg.hiss_db=0;
+channels=b1 == NULL ? 1 : 2;
+x[0]=*a1;
+x[1]=*a2;
+if(channels == 2)
+  {
+  x[2]=*b1;
+  x[3]=*b2;
+  }
+nr_sample(x,channels,(double)genparm[DA_OUTPUT_SPEED]/daout_upsamp,&cfg);
+*a1=x[0];
+*a2=x[1];
+if(channels == 2)
+  {
+  *b1=x[2];
+  *b2=x[3];
+  }
+}
+
+// Called by the screen thread. Set the sound level once for digital modes.
+static void set_digital_level(void)
+{
+if(!modern_digital || digital_level_set || level_factor <= 0)return;
+bg.output_gain*=level_factor;
+digital_level_set=TRUE;
+level_factor=0;
+save_filter();
+make_modepar_file(GRAPHTYPE_BG);
+sc[SC_FFT3_SCALE]++;
+}
+
 static int tool_hover=-1;
 static int tool_drawn_state=-1;
 static int hint_no=-1;
@@ -469,11 +621,14 @@ return -1;
 static int tool_state(void)
 {
 return (peak_hold ? 1 : 0)+(diskwrite_flag ? 2 : 0)+
-                                        (wav_write_flag != 0 ? 4 : 0);
+       (wav_write_flag != 0 ? 4 : 0)+8*modern_filter+(modern_digital ? 64 : 0);
 }
 
 static void draw_toolbar(void)
 {
+static const char *filter_text[4]={"Filter: off     ","Filter: hiss    ",
+                                  "Filter: SMPS/LED","Filter: strong  "};
+const char *text;
 int i, x, h, on;
 h=modern_toolbar_height()-4;
 hide_mouse(0,screen_last_xpixel,0,h+4);
@@ -484,12 +639,15 @@ for(i=0; i<MAX_TOOL; i++)
   tool[i].x2=x+((int)strlen(tool[i].text)+1)*text_width+2;
   on=(i == TOOL_PEAK && peak_hold) || (i == TOOL_RECORD && diskwrite_flag) ||
                                  (i == TOOL_AUDIO && wav_write_flag != 0);
+  text=tool[i].text;
+  if(i == TOOL_FILTER)text=modern_digital ? "Filter: digital " :
+                                                filter_text[modern_filter];
   if(tool[i].x2 < screen_last_xpixel)
     {
     modern_frame(tool[i].x1,1,tool[i].x2-tool[i].x1+1,h,
         i == tool_hover ? MODERN_ACCENT_COLOR : MODERN_FRAME_COLOR);
     settextcolor((unsigned char)(on ? 12 : (i == tool_hover ? 15 : 7)));
-    lir_pixwrite(x+text_width/2+1,3,(char*)tool[i].text);
+    lir_pixwrite(x+text_width/2+1,3,(char*)text);
     }
   x=tool[i].x2+5;
   }
@@ -547,6 +705,10 @@ switch(key)
 
   case 'L':
   modern_level_request=1;
+  return TRUE;
+
+  case 'D':
+  next_filter();
   return TRUE;
 
   case 'I':
@@ -1055,6 +1217,7 @@ if(palette_request != 0)
 peak_clear_pending=FALSE;
 if(modern.layout != 0)return;
 unlock_blanker();
+set_digital_level();
 i=tool_at(new_mouse_x,new_mouse_y);
 if(i != tool_hover || tool_state() != tool_drawn_state || !toolbar_visible)
   {
@@ -1072,6 +1235,11 @@ if(!mouse_inhibit && numinput_flag == 0)
 // Called when the screen thread starts.
 void modern_rx_start(void)
 {
+load_filter();
+filter_changed=TRUE;
+level_sum=0;
+level_count=0;
+level_factor=0;
 start_guard();
 lower_screen_priority();
 toolbar_visible=FALSE;

@@ -36,6 +36,7 @@
 
 #include "osnum.h"
 #include "globdef.h"
+#include "modern_ui.h"
 #include <string.h>
 #include "uidef.h"
 #include "fft3def.h"
@@ -4245,7 +4246,13 @@ bg_default:;
     bg.waterfall_avgnum=100;
     break;
     }
+  modern_baseband_defaults();
   bg.bfo_freq=bg.filter_flat+0.1F*bg.filter_curv+300;
+  if(modern_digital)bg.bfo_freq-=100;
+// A negative value is upper sideband. Digital modes always use it, speech
+// above 10 MHz.
+  if(modern_digital || (rx_mode == MODE_SSB && fg.passband_center > 10))
+                                                  bg.bfo_freq=-bg.bfo_freq;
   bg.check=BG_VERNR;
   bg.fft_avgnum=50;
   bg.pixels_per_point=1;

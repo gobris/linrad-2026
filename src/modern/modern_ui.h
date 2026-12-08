@@ -89,6 +89,10 @@ int modern_read_help(int no, char *out, int size);
 void modern_rx_update(void);
 void modern_rx_start(void);
 float *modern_copy_spectrum(void);
+extern int modern_filter;
+extern int modern_digital;
+void modern_baseband_defaults(void);
+void modern_sound_filter(double *a1, double *a2, double *b1, double *b2);
 void store_in_kbdbuf(int c);
 // wide_graph.c
 void modern_wg_save_old(void);
@@ -97,3 +101,4 @@ void modern_forget_text(void);
 void modern_record_text(int x, int y, const char *txt);
 int modern_await_click(void);
 void modern_setup_wizard(void);
+int modern_choose_profile(void);

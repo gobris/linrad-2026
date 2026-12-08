@@ -23,6 +23,7 @@
 
 #include "osnum.h"
 #include "globdef.h"
+#include "modern_ui.h"
 #include <string.h>
 #include <fcntl.h>
 #include "uidef.h"
@@ -1165,6 +1166,7 @@ if(baseb_channels == 1)
       }
     basebnet_pa=(basebnet_pa+4)&basebnet_mask;
     }
+  modern_sound_filter(&a1,&a2,NULL,NULL);
   if(rx_mode == MODE_FM)
     {
     out1=a1;
@@ -1469,6 +1471,7 @@ else
       basebnet_pa=(basebnet_pa+8)&basebnet_mask;
       }
     }
+  modern_sound_filter(&a1,&a2,&b1,&b2);
   if( (bg_expand != 2 && bg.agc_flag != 2 ) || bg_twopol != 0)
     {
     t1=a1*a1+a2*a2;

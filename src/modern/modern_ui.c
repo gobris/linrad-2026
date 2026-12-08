@@ -760,7 +760,7 @@ items=0;
 gap=2*text_width;
 w=(screen_width-4*gap)/3;
 if(modern.menu == 1 || w < 34*text_width ||
-                screen_height < 19*modern_row()+5*text_height)return 0;
+                screen_height < 20*modern_row()+5*text_height)return 0;
 newco=(ui.operator_skil == OPERATOR_SKIL_NEWCOMER);
 expert=(ui.operator_skil == OPERATOR_SKIL_EXPERT);
 sprintf(s,"%s   %s%s",
@@ -774,10 +774,11 @@ ymax=ytop;
 // Column 1, receive modes.
 x=gap;
 y=ytop;
+modern_write(x,y,14,"RECEIVE",30);
+y+=2*text_height;
+y=add_item('P',x,y,w,1,"P","Profiles","EME, contest, WSJT-X, noisy location");
 if(ui.rx_addev_no != DISABLED_DEVICE_CODE)
   {
-  modern_write(x,y,14,"RECEIVE",30);
-  y+=2*text_height;
   for(i=0; i<MAX_RX_MODE; i++)
     {
     if(newco && newcomer_rx_modes[i] == 0)continue;

@@ -2901,6 +2901,13 @@ switch ( lir_inkey )
   if(kill_all_flag)goto menu_x;
   goto menu_loop;
 
+  case 'P':
+  i=modern_choose_profile();
+  if(kill_all_flag)goto menu_x;
+  if(i < 0)goto menu_loop;
+  lir_inkey='A'+i;
+  goto start_mode;
+
   case 'Y':
   modern_appearance_menu();
   if(kill_all_flag)goto menu_x;
@@ -3115,6 +3122,7 @@ setad:;
   goto menu_loop;
 
   default:
+start_mode:;
   if(ui.rx_addev_no == DISABLED_DEVICE_CODE)break; 
   if(ui.rx_addev_no == UNDEFINED_DEVICE_CODE)goto setad;
   rx_mode=(lir_inkey-'A');

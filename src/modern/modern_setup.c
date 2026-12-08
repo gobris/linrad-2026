@@ -264,24 +264,37 @@ free(s);
 // ********************  operating profiles  ***********************
 
 typedef struct {
+const char *id;
 const char *name;
 const char *note;
 int mode;
 int second_fft;
 int afc;
+int filter;      // noise filter for the sound, 0 to 3
+int digital;     // for programs that decode the sound
 }MODERN_PROFILE;
-#define MAX_PROFILE 9
-// Only the second FFT and AFC differ from the original values for each mode.
+#define MAX_PROFILE 12
+static const char profile_key[MAX_PROFILE+1]="123456789ABC";
 static const MODERN_PROFILE profile[MAX_PROFILE]={
-{"EME and weak CW","noise blanker, frequency tracking",MODE_WCW,1,1},
-{"Weak CW, simple","one FFT, less CPU load",MODE_WCW,0,1},
-{"Source for MAP65","noise blanker on, then set up the network",MODE_WCW,1,0},
-{"CW contest and DX","noise blanker",MODE_NCW,1,0},
-{"SSB contest and DX","noise blanker",MODE_SSB,1,0},
-{"Beacons and drifting carriers","no tracking, wide view",MODE_NCW,0,0},
-{"Meteor scatter CW","high speed",MODE_HSMS,0,0},
-{"FM","",MODE_FM,0,0},
-{"AM broadcast","",MODE_AM,0,0}};
+{"eme","EME and weak CW","noise blanker, frequency tracking",MODE_WCW,1,1,0,0},
+{"weakcw","Weak CW, simple","one FFT, less CPU load",MODE_WCW,0,1,0,0},
+{"map65","Source for MAP65","noise blanker on, then set up the network",
+                                                     MODE_WCW,1,0,0,0},
+{"cw","CW contest and DX","noise blanker, filter for hiss",MODE_NCW,1,0,1,0},
+{"cwqrm","CW, noisy location","noise blanker, filter for SMPS and LED noise",
+                                                     MODE_NCW,1,0,2,0},
+{"ssb","SSB contest and DX","noise blanker, filter for hiss",
+                                                     MODE_SSB,1,0,1,0},
+{"ssbqrm","SSB, noisy location",
+             "noise blanker, filter for SMPS and LED noise",MODE_SSB,1,0,2,0},
+{"digital","Digital modes: FT8, Q65, MSK144",
+      "sound for WSJT-X, 200 to 4800 Hz, no blanker, AGC or filter",
+                                                     MODE_SSB,0,0,0,1},
+{"beacon","Beacons and drifting carriers","no tracking, wide view",
+                                                     MODE_NCW,0,0,0,0},
+{"mscw","Meteor scatter CW","high speed",MODE_HSMS,0,0,0,0},
+{"fm","FM","",MODE_FM,0,0,0,0},
+{"am","AM broadcast","filter for hiss",MODE_AM,0,0,1,0}};
 
 static int file_exists(const char *name)
 {
@@ -292,21 +305,149 @@ fclose(f);
 return TRUE;
 }
 
-static int write_profile(int no, char *msg)
+// Which profile is in use for each receive mode. The files of the other
+// profiles are kept under the names profile_<id>_par_xxx.
+static char profile_filename[]="par_profile";
+static int active_profile[MODE_QRSS+1];
+
+static void load_active_profiles(void)
 {
-char bak[80];
+char line[120], s[40];
 FILE *file;
-int i, n, imax, imin, save_mode;
+int i, k, mode;
+for(i=0; i<=MODE_QRSS; i++)active_profile[i]=-1;
+file=fopen(profile_filename,"r");
+if(file == NULL)return;
+while(fgets(line,sizeof(line),file) != NULL)
+  {
+  if(sscanf(line,"%d [%39[^]]]",&mode,s) != 2)continue;
+  if(mode < 0 || mode > MODE_QRSS)continue;
+  for(k=0; k<MAX_PROFILE; k++)
+    {
+    if(profile[k].mode == mode && strcmp(profile[k].id,s) == 0 &&
+         file_exists(rxpar_filenames[mode]))active_profile[mode]=k;
+    }
+  }
+fclose(file);
+}
+
+static void save_active_profiles(void)
+{
+FILE *file;
+int i;
+file=fopen(profile_filename,"w");
+if(file == NULL)return;
+for(i=0; i<=MODE_QRSS; i++)
+  {
+  if(active_profile[i] >= 0)
+          fprintf(file,"%d [%s]\n",i,profile[active_profile[i]].id);
+  }
+fclose(file);
+}
+
+// All files for a receive mode: par_xxx, one for each window and the noise
+// filter. Returns FALSE when there are no more files.
+static int mode_file(int mode, int no, char *s)
+{
+if(no == 0)
+  {
+  strcpy(s,rxpar_filenames[mode]);
+  return TRUE;
+  }
+if(no <= MAX_GRAPHTYPES)
+  {
+  sprintf(s,"%s_%s",rxpar_filenames[mode],graphtype_names[no-1]);
+  return TRUE;
+  }
+if(no == MAX_GRAPHTYPES+1)
+  {
+  sprintf(s,"%s_nf",rxpar_filenames[mode]);
+  return TRUE;
+  }
+return FALSE;
+}
+
+static int move_file(const char *from, const char *to)
+{
+if(!file_exists(from))return TRUE;
+remove(to);
+return rename(from,to) == 0;
+}
+
+// Put the present files aside and get those of profile no, if there are any.
+static int swap_profile_files(int no)
+{
+char s[80], t[160];
+int i, mode, old;
+mode=profile[no].mode;
+old=active_profile[mode];
+i=0;
+while(mode_file(mode,i,s))
+  {
+  if(old >= 0)
+    {
+    sprintf(t,"profile_%s_%s",profile[old].id,s);
+    }
+  else
+    {
+    sprintf(t,"%s.old",s);
+    }
+  if(!move_file(s,t))return FALSE;
+  i++;
+  }
+i=0;
+while(mode_file(mode,i,s))
+  {
+  sprintf(t,"profile_%s_%s",profile[no].id,s);
+  if(!move_file(t,s))return FALSE;
+  i++;
+  }
+return TRUE;
+}
+
+// The sampling speed a parameter file was made for.
+static int parfile_speed(const char *name)
+{
+char line[200];
+FILE *file;
+int k, n;
+file=fopen(name,"r");
+if(file == NULL)return 0;
+n=(int)strlen(genparm_text[MAX_GENPARM]);
+k=0;
+while(fgets(line,sizeof(line),file) != NULL)
+  {
+  if(strncmp(line,genparm_text[MAX_GENPARM],(size_t)n) == 0)
+                                              sscanf(&line[n]," [%d]",&k);
+  }
+fclose(file);
+return k;
+}
+
+static int new_profile_files(int no, int speed)
+{
+char s[80];
+FILE *file;
+int i, n, imax, imin, save_mode, save_speed, ok;
 float t1;
 save_mode=rx_mode;
+save_speed=ui.rx_ad_speed;
 rx_mode=profile[no].mode;
+ui.rx_ad_speed=speed;
+i=0;
+while(mode_file(rx_mode,i,s))
+  {
+  remove(s);
+  i++;
+  }
 for(i=0; i<MAX_GENPARM; i++)genparm[i]=genparm_default[rx_mode][i];
 genparm[SECOND_FFT_ENABLE]=profile[no].second_fft;
 genparm[AFC_ENABLE]=profile[no].afc;
 // The default bandwidth reduction is for 96 kHz I/Q.
 t1=96000;
-if( (ui.rx_input_mode&IQ_DATA) == 0)t1*=2;
-t1=(float)ui.rx_ad_speed/t1;
+if( (ui.rx_input_mode&IQ_DATA) == 0 &&
+                       ui.rx_addev_no != DISABLED_DEVICE_CODE)t1*=2;
+t1=(float)speed/t1;
 n=0;
 while(t1 > 1.5F)
   {
@@ -318,6 +459,8 @@ while(t1 < 0.7F)
   t1*=2;
   n--;
   }
+// The digital profile has a wider filter.
+if(profile[no].digital)n--;
 genparm[MIX1_BANDWIDTH_REDUCTION_N]+=n;
 fix_limits(&imax,&imin,MIX1_BANDWIDTH_REDUCTION_N);
 if(genparm[MIX1_BANDWIDTH_REDUCTION_N] > imax)
@@ -331,34 +474,60 @@ if(ui.rx_max_da_speed > 0)
   if(genparm[DA_OUTPUT_SPEED] > ui.rx_max_da_speed)
                             genparm[DA_OUTPUT_SPEED]=ui.rx_max_da_speed;
   }
-genparm[MAX_GENPARM]=ui.rx_ad_speed;
+genparm[MAX_GENPARM]=speed;
 genparm[MAX_GENPARM+1]=GENPARM_VERNR;
-sprintf(bak,"%s.old",rxpar_filenames[rx_mode]);
-if(file_exists(rxpar_filenames[rx_mode]))
+ok=FALSE;
+file=fopen(rxpar_filenames[rx_mode],"w");
+if(file != NULL)
   {
-  remove(bak);
-  if(rename(rxpar_filenames[rx_mode],bak) != 0)
+  for(i=0; i<MAX_GENPARM+2; i++)
+                     fprintf(file,"%s [%d]\n",genparm_text[i],genparm[i]);
+  parfile_end(file);
+  ok=TRUE;
+  }
+sprintf(s,"%s_nf",rxpar_filenames[rx_mode]);
+file=fopen(s,"w");
+if(file != NULL)
+  {
+  fprintf(file,"Noise filter [%d]\nDigital modes [%d]\nSound level set [%d]\n",
+                   profile[no].filter,profile[no].digital,1-profile[no].digital);
+  fclose(file);
+  }
+rx_mode=save_mode;
+ui.rx_ad_speed=save_speed;
+return ok;
+}
+
+// Make profile no the one in use for its receive mode.
+static int use_profile(int no, char *msg)
+{
+int mode, speed, old_speed;
+mode=profile[no].mode;
+// Recordings tell their speed when they are played. Most are 96 kHz.
+speed=ui.rx_ad_speed > 0 ? ui.rx_ad_speed : 96000;
+if(active_profile[mode] != no)
+  {
+  if(!swap_profile_files(no))
     {
-    sprintf(msg,"Could not rename %s. Nothing changed.",
-                                              rxpar_filenames[rx_mode]);
-    rx_mode=save_mode;
+    strcpy(msg,"Could not move the settings files. Is the folder read-only?");
+    return FALSE;
+    }
+  active_profile[mode]=no;
+  }
+old_speed=parfile_speed(rxpar_filenames[mode]);
+if(old_speed == 0 ||
+         (ui.rx_ad_speed > 0 && abs(old_speed-speed) > 0.0002*speed))
+  {
+  if(!new_profile_files(no,speed))
+    {
+    sprintf(msg,"Could not write %s.",rxpar_filenames[mode]);
     return FALSE;
     }
   }
-file=fopen(rxpar_filenames[rx_mode],"w");
-if(file == NULL)
-  {
-  sprintf(msg,"Could not write %s.",rxpar_filenames[rx_mode]);
-  rename(bak,rxpar_filenames[rx_mode]);
-  rx_mode=save_mode;
-  return FALSE;
-  }
-for(i=0; i<MAX_GENPARM+2; i++)
-                     fprintf(file,"%s [%d]\n",genparm_text[i],genparm[i]);
-parfile_end(file);
-sprintf(msg,"Ready. Start it with %c in the main menu.%s",'A'+rx_mode,
-   no == 2 ? " Use N and T for the network." : "");
-rx_mode=save_mode;
+save_active_profiles();
+sprintf(msg,"%s is ready. Start it with %c in the main menu.%s",
+   profile[no].name,'A'+mode,
+   strcmp(profile[no].id,"map65") == 0 ? " Use N and T for the network." : "");
 return TRUE;
 }
 
@@ -367,36 +536,76 @@ static int input_ready(void)
 return ui.rx_addev_no != UNDEFINED_DEVICE_CODE && ui.rx_ad_speed > 0;
 }
 
-static void profile_page(char *msg)
+// Returns the receive mode of the profile the user selects or -1.
+static int profile_page(char *msg)
 {
-static const char *num[MAX_PROFILE]={"1","2","3","4","5","6","7","8","9"};
-char note[MAX_PROFILE][120];
+static char num[MAX_PROFILE][2];
+char note[MAX_PROFILE][160];
 int i, y, w, n;
+load_active_profiles();
 clear_screen();
 modern_page("What do you want to receive?",
-                "click or press a number, Enter to go back");
+                "click or press the key, Enter to go back");
 y=4*text_height;
 w=screen_width-4*text_width;
 for(i=0; i<MAX_PROFILE; i++)
   {
   sprintf(note[i],"%s%s",profile[i].note,
-     file_exists(rxpar_filenames[profile[i].mode]) ?
-     "   (replaces your settings for this mode)" : "");
-  y=modern_item('1'+i,2*text_width,y,w,1,num[i],profile[i].name,note[i]);
+     active_profile[profile[i].mode] == i ? "   (in use)" : "");
+  num[i][0]=profile_key[i];
+  num[i][1]=0;
+  y=modern_item(profile_key[i],2*text_width,y,w,1,num[i],profile[i].name,
+                                                                  note[i]);
   }
 y+=text_height/2;
 modern_item(10,2*text_width,y,w,5,"Enter","Back",NULL);
 y+=3*text_height;
 modern_write_at(2*text_width,y,8,
-   "A settings file that is replaced is kept with .old added to its name.");
+   "Each profile keeps its own settings, noise filter and frequency.");
 y+=text_height;
 modern_write_at(2*text_width,y,8,
    "Calibrate the receiver later for the best result: C after leaving a mode.");
 modern_page_wait();
-if(kill_all_flag)return;
-n=lir_inkey-'1';
-if(n >= 0 && n < MAX_PROFILE)write_profile(n,msg);
+if(kill_all_flag)return -1;
+n=lir_inkey;
 lir_inkey=0;
+if(n >= 'a' && n <= 'z')n+='A'-'a';
+for(i=0; i<MAX_PROFILE; i++)
+  {
+  if(n == profile_key[i])
+    {
+    if(use_profile(i,msg))return profile[i].mode;
+    return -1;
+    }
+  }
+return -1;
+}
+
+// P in the main menu. Returns the receive mode to start or -1.
+int modern_choose_profile(void)
+{
+char msg[200];
+int mode, y;
+msg[0]=0;
+mode=-1;
+if(ui.rx_addev_no != UNDEFINED_DEVICE_CODE)mode=profile_page(msg);
+if(kill_all_flag)return -1;
+if(ui.rx_addev_no == UNDEFINED_DEVICE_CODE)strcpy(msg,
+     "Choose the receiver first, with Q or U. The settings depend on it.");
+if(mode >= 0 && ui.rx_addev_no != DISABLED_DEVICE_CODE)return mode;
+if(msg[0] == 0)return -1;
+// Recordings are started from the menu.
+if(mode >= 0)sprintf(msg,
+     "Ready. Play the recording, then choose %c for the mode.",'A'+mode);
+clear_screen();
+modern_page("Profiles","");
+y=4*text_height;
+modern_write_at(2*text_width,y,15,msg);
+modern_item(10,2*text_width,y+3*text_height,40*text_width,5,"Enter","Continue",
+                                                                       NULL);
+modern_page_wait();
+lir_inkey=0;
+return -1;
 }
 
 // ********************  setup wizard  *****************************
@@ -533,11 +742,9 @@ switch(lir_inkey)
   break;
 
   case '2':
-  if(ui.rx_ad_speed <= 0)
+  if(ui.rx_ad_speed <= 0 && ui.rx_addev_no != DISABLED_DEVICE_CODE)
     {
-    strcpy(msg,ui.rx_addev_no == DISABLED_DEVICE_CODE ?
-          "Recordings get their settings the first time you play them." :
-          "Choose the receiver input first. The settings depend on it.");
+    strcpy(msg,"Choose the receiver input first. The settings depend on it.");
     break;
     }
   profile_page(msg);
