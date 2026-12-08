@@ -2,19 +2,19 @@
 
 An unofficial build of [Linrad](http://sm5bsz.com/linuxdsp/linrad.htm), the SDR receiver by Leif Åsbrink, SM5BSZ, with a readable, modern display. The signal processing is unchanged.
 
-![Receiver with the new display](docs/receiver.png)
+![Receiver with the new display](docs/images/receiver.png)
 
 <details><summary>Main menu and the original display</summary>
 
-![Main menu](docs/menu.png)
+![Main menu](docs/images/menu.png)
 
 The same recording in the original Linrad:
 
-![Original display](docs/receiver-original.png)
+![Original display](docs/images/receiver-original.png)
 
 </details>
 
-Based on [fventuri/linrad](https://github.com/fventuri/linrad), 06.00pre rev 1099. The original README is in [README-UPSTREAM.md](README-UPSTREAM.md). Please report problems with this version here, not to the Linrad author.
+Based on [fventuri/linrad](https://github.com/fventuri/linrad), 06.00pre rev 1099. The original README is in [docs/upstream](docs/upstream/README.md). Please report problems with this version here, not to the Linrad author.
 
 ## What is different
 
@@ -29,20 +29,19 @@ Press `Y` in the main menu to change the appearance. Each item can be set back t
 
 ## Build
 
-Linux (needs gcc, make, nasm and the X11 and Xext development files):
+On Linux, with gcc, make, nasm and the X11 and Xext development files:
 
     git clone https://github.com/gobris/linrad-2026.git
     cd linrad-2026
-    ./configure
-    make xlinrad64
+    make linux
+    cd build/linux
     ./xlinrad64
 
-Windows, cross-compiled on Linux (needs gcc-mingw-w64 and nasm):
+For Windows, cross-compiled on Linux with gcc-mingw-w64 and nasm:
 
-    cp Makefile.msys2.nodebug Makefile
-    make linrad64.exe
+    make windows
 
-Keep `help.lir` and `errors.lir` in the same folder as the program. The Windows program also needs the [Linrad DLL package](http://sm5bsz.com/dll.htm).
+Copy the folder `build/windows` to the Windows computer. `help.lir` and `errors.lir` must stay next to the program. The Windows program also needs the [Linrad DLL package](http://sm5bsz.com/dll.htm).
 
 ## Status
 
@@ -54,9 +53,17 @@ Known issues:
 - The high resolution graph of the second FFT is still drawn with dots.
 - Memory checking found a buffer overflow in radar mode, in the original `radar.c`. Avoid radar mode for now.
 
-## Source layout
+## Folders
 
-New files: `modern_ui.c`, `modern_ui.h`, `modern_fonts.h` and `tools/make_modern_fonts.py`. The FFT, noise blanker, mixer and network source files are not modified.
+| Folder | Contents |
+|---|---|
+| [`src/`](src) | Source code by function. The new display code is in [`src/modern/`](src/modern) |
+| [`docs/`](docs) | Screenshots, and the original Linrad documents in [`docs/upstream/`](docs/upstream) |
+| [`licenses/`](licenses) | Notices for fonts and third-party code |
+| [`tools/`](tools) | Script that generates the font data |
+| [`upstream-build/`](upstream-build) | Original configure script and makefiles, used by the main `Makefile` |
+
+The FFT, noise blanker, mixer and network source files have the same content as in the original.
 
 ## Credits
 
@@ -68,4 +75,4 @@ The display changes were written with the help of Claude, an AI assistant by Ant
 
 ## License
 
-MIT, the same as Linrad. See [LICENSE](LICENSE). Some files that came with Linrad have other terms, among them GPL, LGPL and BSD. They are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); keep that file and the license files with any copy you distribute.
+MIT, the same as Linrad. See [LICENSE](LICENSE). Some files that came with Linrad have other terms, among them GPL, LGPL and BSD. They are listed in [licenses/THIRD-PARTY-NOTICES.md](licenses/THIRD-PARTY-NOTICES.md); keep that file and the license files with any copy you distribute.

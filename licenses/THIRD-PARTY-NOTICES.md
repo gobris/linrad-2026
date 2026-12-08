@@ -1,6 +1,6 @@
 # Third-party notices
 
-Linrad 2026 as a whole follows the MIT license in [LICENSE](LICENSE), but some files that came with Linrad carry other notices. The notice in each file applies to that file. This list was made by searching the source for copyright notices. If something is missing or wrong, please open an issue.
+Linrad 2026 as a whole follows the MIT license in [LICENSE](../LICENSE), but some files that came with Linrad carry other notices. The files are in `src/` and `upstream-build/`. The notice in each file applies to that file. This list was made by searching the source for copyright notices. If something is missing or wrong, please open an issue.
 
 ## MIT license
 
