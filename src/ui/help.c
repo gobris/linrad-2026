@@ -740,7 +740,7 @@ void show_errmsg(int screen_mode)
 {
 char s[80];
 int line;
-if(lir_errcod == 0)
+if(lir_errcod == 0 || modern_engine)
   {
   clear_screen();
   lir_text(3,3,"Closing.");

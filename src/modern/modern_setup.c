@@ -24,6 +24,7 @@ extern int modern_color_now;
 
 void modern_forget_text(void)
 {
+if(modern_engine)modern_engine_clear(0,1000);
 mlines=0;
 }
 
@@ -73,6 +74,7 @@ mlines++;
 void modern_record_text(int x, int y, const char *txt)
 {
 int i, k, len, key, color;
+if(modern_engine)modern_engine_text(x,y,txt);
 if(!mouse_inhibit && (thread_status_flag[THREAD_SCREEN] == THRFLAG_ACTIVE ||
                       thread_status_flag[THREAD_SCREEN] == THRFLAG_SEM_WAIT ||
                       thread_status_flag[THREAD_SCREEN] == THRFLAG_IDLE))

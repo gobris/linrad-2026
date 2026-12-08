@@ -1071,7 +1071,8 @@ fclose(file);
 if(k<2)goto empty_error;
 i=0;
 while( i<255 && (s[i] == ' ' || s[i] == 10 || s[i] == 13))i++;
-get_parfile_name(&s[i]);
+// The file name may contain spaces when it comes from the new interface.
+if(modern_engine)savefile_parname[0]=0; else get_parfile_name(&s[i]);
 if(lir_errcod != 0)return 1;
 for(n=i;n<256;n++)if(s[n]==10 || s[n]==13)s[n]=0;
 #if(OSNUM == OSNUM_WINDOWS)
@@ -1410,7 +1411,7 @@ fclose(file);
 if(i < 2)goto emptyerror;
 i=0;
 while( i<255 && (s[i] == ' ' || s[i] == 10 || s[i] == 13))i++;
-get_parfile_name(&s[i]);
+if(modern_engine)savefile_parname[0]=0; else get_parfile_name(&s[i]);
 if(lir_errcod != 0)return 1;
 for(n=i;n<256;n++)if(s[n]==10 || s[n]==13)s[n]=0;
 return open_savefile(&s[i]);
@@ -1423,6 +1424,7 @@ int j, k;
 j=0;
 k=0;
 #endif
+if(modern_engine)dir=modern_engine_folder;
 if( i <= 4 || (i > 4 && strcmp(&s[i-4],fxt) !=0))
   {
   strcpy(&s[i],fxt);

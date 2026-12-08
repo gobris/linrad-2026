@@ -852,6 +852,11 @@ fprintf( stderr,
 
 void aw_keyb(void)
 {
+if(modern_engine && thread_status_flag[THREAD_USER_COMMAND] != THRFLAG_ACTIVE)
+  {
+  modern_engine_await();
+  return;
+  }
 if(modern_await_click())return;
 while(keyboard_buffer_ptr == keyboard_buffer_used)
   {
@@ -2064,6 +2069,7 @@ if(i > j)
   j=k;
   }
 lir_fillbox(0,i*text_height,screen_width-1,(j-i+1)*text_height,0);
+if(modern_engine)modern_engine_clear(i,j);
 }
 
 void await_processed_keyboard(void)

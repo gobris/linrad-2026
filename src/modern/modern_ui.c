@@ -87,6 +87,13 @@ ui.screen_height_factor=90;
 ui.process_priority=1;
 ui.max_blocked_cpus=0;
 ui.autostart=0;
+if(modern_engine)
+  {
+// The window is never shown. A large one has room for all graphs.
+  ui.screen_width_factor=-1600;
+  ui.screen_height_factor=-1000;
+  return;
+  }
 modern_first_run=TRUE;
 }
 

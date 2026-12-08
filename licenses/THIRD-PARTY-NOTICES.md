@@ -1,13 +1,14 @@
 # Third-party notices
 
-Linrad 2026 as a whole follows the MIT license in [LICENSE](../LICENSE), but some files that came with Linrad carry other notices. The files are in `src/` and `upstream-build/`. The notice in each file applies to that file. This list was made by searching the source for copyright notices. If something is missing or wrong, please open an issue.
+Linrad 2026 as a whole follows the MIT license in [LICENSE](../LICENSE), but some files that came with Linrad carry other notices. The files are in `src/`, `third_party/` and `upstream-build/`. The notice in each file applies to that file. This list was made by searching the source for copyright notices. If something is missing or wrong, please open an issue.
 
 ## MIT license
 
 | Files | Copyright |
 |---|---|
 | Linrad, all files not listed elsewhere | Leif Åsbrink, SM5BSZ |
-| `modern_ui.c`, `modern_ui.h`, `tools/make_modern_fonts.py`, display changes of 2026 | TA2NC and Linrad 2026 contributors |
+| `src/gui`, `src/engine`, `src/modern`, `tools/make_modern_fonts.py`, changes of 2026 | TA2NC and Linrad 2026 contributors |
+| Dear ImGui, `third_party/imgui` ([LICENSE-DearImGui.txt](LICENSE-DearImGui.txt)) | 2014-2024 Omar Cornut |
 | `sdrplay3.c` | 2022 Franco Venturi, K4VZ |
 | `sdrplay2.c` | 2019 Davide Gerhard, IV3CVE |
 | `fcdpp.c`, `fcdpp.h` | 2013 Mike J. Keehan |
@@ -25,6 +26,8 @@ Linrad 2026 as a whole follows the MIT license in [LICENSE](../LICENSE), but som
 | `airspy.c`, `airspyhf.c`, headers of the Airspy libraries | see below | 3-clause BSD |
 | `gifsave.c` | Sverre H. Huseby | no license text in the file |
 | `g31ddcapi.h`, WinRadio API header | not stated | no license text in the file |
+| GLFW, `third_party/glfw` | 2002-2006 Marcus Geelnard, 2006-2019 Camilla Löwy | zlib, [LICENSE-GLFW.txt](LICENSE-GLFW.txt) |
+| `font_roboto.h`, the font Roboto Medium | Google | Apache 2.0, [LICENSE-Roboto.txt](LICENSE-Roboto.txt) |
 | `modern_fonts.h`, rendered from DejaVu Sans Mono | Bitstream, Inc. and DejaVu contributors | [LICENSE-DejaVu.txt](LICENSE-DejaVu.txt) |
 
 Contributions by W3SZ (`users_w3sz.c`) and Ulf, SM0LCB (part of `lsetad.c`) are credited in the source.

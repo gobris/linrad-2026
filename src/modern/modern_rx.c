@@ -9,6 +9,7 @@
 #include "fft2def.h"
 #include "seldef.h"
 #include "blnkdef.h"
+#include "hwaredef.h"
 #include "modern_nr.c"
 #if(OSNUM == OSNUM_LINUX)
 #include <pthread.h>
@@ -166,6 +167,9 @@ return new_mouse_x >= b[0].x1 && new_mouse_x <= b[0].x2 &&
 #define VIEW_FULL 3
 #define VIEW_SCROLL 4
 #define VIEW_TUNE 5
+#define VIEW_CENTER 6
+#define VIEW_GAIN 7
+static void engine_hardware(int what);
 static float start_frequency;
 static double start_time=0;
 static volatile int view_request=0;
@@ -272,7 +276,11 @@ static void view_activity(void)
 if(leftpressed != BUTTON_RELEASED)return;
 leftpressed=BUTTON_IDLE;
 mouse_active_flag=0;
-if(view_request == VIEW_TUNE)
+if(view_request == VIEW_CENTER || view_request == VIEW_GAIN)
+  {
+  engine_hardware(view_request);
+  }
+else if(view_request == VIEW_TUNE)
   {
   new_mix1_curx[0]=-1;
   if(start_frequency < mix1_lowest_fq)start_frequency=mix1_lowest_fq;
@@ -489,6 +497,7 @@ static void load_filter(void)
 char s[80], line[120];
 FILE *file;
 int i;
+if(modern_engine)return;
 modern_filter=0;
 modern_digital=FALSE;
 digital_level_set=TRUE;
@@ -511,6 +520,7 @@ static void save_filter(void)
 {
 char s[80];
 FILE *file;
+if(modern_engine)return;
 if(rx_mode < 0 || rx_mode > MODE_QRSS)return;
 filter_filename(s);
 file=fopen(s,"w");
@@ -553,7 +563,7 @@ bg.output_gain=500;
 
 // Called by rx_output() for each sample on the way to the soundcard, after
 // the network has got its copy. b1 and b2 are NULL with one channel.
-void modern_sound_filter(double *a1, double *a2, double *b1, double *b2)
+static void sound_filter(double *a1, double *a2, double *b1, double *b2)
 {
 NR_CONFIG cfg;
 double x[4], rate;
@@ -612,6 +622,15 @@ if(channels == 2)
   *b1=x[2];
   *b2=x[3];
   }
+}
+
+static float blanker_factor=0;
+#include "engine.c"
+
+void modern_sound_filter(double *a1, double *a2, double *b1, double *b2)
+{
+sound_filter(a1,a2,b1,b2);
+if(modern_engine)engine_sound(a1,a2,b1,b2);
 }
 
 // Called by the screen thread. Set the sound level once for digital modes.
@@ -1197,7 +1216,6 @@ setpriority(PRIO_PROCESS,(id_t)syscall(SYS_gettid),5);
 // removes everything, finds that there is no noise and stays there. Raise
 // the limit in steps until the real noise floor is measured, then go back
 // to the factor selected by the user.
-static float blanker_factor=0;
 static double blanker_time=0;
 static double level_time=0;
 
@@ -1239,6 +1257,7 @@ if(hg.stupid_bln_factor < 2000)hg.stupid_bln_factor*=4;
 // received as it is, with zero beat at 0 Hz.
 static void tune_at_start(void)
 {
+if(modern_engine)return;
 if(start_time == 0)return;
 if(mix1_selfreq[0] > 0)
   {

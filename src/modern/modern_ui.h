@@ -100,6 +100,21 @@ void modern_wg_save_old(void);
 void modern_forget_text(void);
 void modern_record_text(int x, int y, const char *txt);
 int modern_await_click(void);
+// engine.c
+extern int modern_engine;
+int modern_engine_open(const char *name);
+void modern_engine_question(const char *text);
+int modern_engine_key(void);
+void modern_engine_recording(int *repeat, int *iq, int *swap);
+void modern_engine_view(int pixels);
+void modern_engine_baseband(void);
+void modern_engine_await(void);
+void modern_engine_text(int x, int y, const char *txt);
+void modern_engine_clear(int first, int last);
+void modern_engine_frequency(void);
+void modern_engine_network(void);
+extern char modern_engine_folder[];
+
 void modern_setup_wizard(void);
 extern int modern_start_mode;
 int modern_audio_input(void);

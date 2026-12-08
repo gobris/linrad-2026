@@ -2027,7 +2027,29 @@ saverr_close:;
 saverr:;
   parwrite_flag=1;
   }
-if(diskread_flag == 2)
+if(diskread_flag == 2 && modern_engine)
+  {
+  modern_engine_recording(&savefile_repeat_flag,&iqflag,&dirflag);
+  if(wav_read_flag == 0)
+    {
+// The file itself tells what is in it.
+    iqflag=(ui.rx_input_mode&IQ_DATA) != 0;
+    dirflag=0;
+    }
+  else
+    {
+    if(ui.rx_ad_channels != 2)iqflag=0;
+    ui.rx_rf_channels=1;
+    }
+  if(iqflag == 0)
+    {
+    fg.passband_center=0.000001*ui.rx_ad_speed/4;
+    freq_from_file=TRUE;
+    }
+  file_center_correction=0;
+  file_rate_correction=0;
+  }
+else if(diskread_flag == 2)
   {
   clear_screen();
   for(i=0; i<MAX_RX_MODE; i++)
@@ -2731,7 +2753,17 @@ if(ui.operator_skil == OPERATOR_SKIL_EXPERT && first_keypress == 0 &&
   }
 else
   {    
-  if(modern_start_mode >= 0)
+  if(modern_engine)
+    {
+    lir_inkey=modern_engine_key();
+    if(lir_inkey == 0)
+      {
+      lir_set_event(EVENT_KILL_ALL);
+      while(!kill_all_flag)lir_sleep(1000);
+      goto menu_x;
+      }
+    }
+  else if(modern_start_mode >= 0)
     {
     lir_inkey='A'+modern_start_mode;
     modern_start_mode=-1;
@@ -3148,7 +3180,7 @@ start_mode:;
   if(ui.operator_skil == OPERATOR_SKIL_NEWCOMER && newcomer_rx_modes[rx_mode]==0)goto menu_loop;
   if(ui.operator_skil != OPERATOR_SKIL_EXPERT && rx_mode == MODE_TUNE)goto menu_loop;
   if( (ui.network_flag&NET_RX_INPUT)==0 && ui.rx_input_mode < 0)goto setad;
-  modern_prepare_mode(rx_mode);
+  if(!modern_engine)modern_prepare_mode(rx_mode);
 do_pc_radio:;
   if(ui.rx_dadev_no == DISABLED_DEVICE_CODE)
     {

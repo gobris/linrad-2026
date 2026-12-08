@@ -172,9 +172,23 @@ int main(int argc, char **argv)
 int i, j, k, m, i1, i2, bytes;
 int info_flag;
 int mode_x11;
-(void) argc;
 char s[80];
 setlocale(LC_ALL,"POSIX");
+if(argc == 3 && strcmp(argv[1],"--engine") == 0)
+  {
+  if(!modern_engine_open(argv[2]))return 2;
+  argv[1]=NULL;
+  }
+else if(strstr(argv[0],"linrad-engine") != NULL)
+  {
+// The engine is started by the user interface only.
+  if(argc < 2 || strcmp(argv[1],"--classic") != 0)
+    {
+    printf("This is the receiver part of Linrad 2026. Start linrad-2026 instead.\n");
+    return 1;
+    }
+  argv[1]=NULL;
+  }
 FILE *file;
 char *tmp;
 info_flag=TRUE;
@@ -942,7 +956,7 @@ XSelectInput(xdis, xwin,
              ButtonReleaseMask|
              PointerMotionMask|
              StructureNotifyMask);
-XMapWindow(xdis, xwin);
+if(!modern_engine)XMapWindow(xdis, xwin); else expose_event_done=TRUE;
 // Create a thread that will close the entire process in a controlled way
 // in case lirerr() is called or the ESC key is pressed.
 lir_init_event(EVENT_KILL_ALL);

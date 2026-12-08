@@ -548,7 +548,11 @@ if (read_modepar_file(GRAPHTYPE_FG) == 0)
     }
   make_modepar_file(GRAPHTYPE_FG);
   }
-if(modern_audio_input())
+if(modern_engine)
+  {
+  modern_engine_frequency();
+  }
+else if(modern_audio_input())
   {
 // The scale always shows the frequency of the sound, also when the file is
 // from another receiver.

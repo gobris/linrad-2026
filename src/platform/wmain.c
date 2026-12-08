@@ -110,6 +110,24 @@ if(h_user32 != NULL)
   }
 allow_quit_flag=FALSE;
 m_pBits=NULL;
+if(strncmp(szCmdLine,"--engine ",9) == 0)
+  {
+  if(!modern_engine_open(&szCmdLine[9]))return 2;
+  }
+else
+  {
+// The engine is started by the user interface only.
+  char name[MAX_PATH+1];
+  name[0]=0;
+  GetModuleFileNameA(NULL,name,MAX_PATH);
+  name[MAX_PATH]=0;
+  if(strstr(name,"linrad-engine") != NULL && strstr(szCmdLine,"--classic") == NULL)
+    {
+    MessageBoxA(NULL,"This is the receiver part of Linrad 2026. Start Linrad 2026 instead.",
+                                         "Linrad 2026",MB_OK|MB_ICONINFORMATION);
+    return 1;
+    }
+  }
 if(DUMPFILE)
   {
   dmp = fopen("dmp", "wc");
@@ -292,7 +310,7 @@ if(linrad_hwnd == NULL)
   printf("\nCreateWindow(...) failed");
   goto error_exit;
   }
-ShowWindow (linrad_hwnd, iCmdShow);
+if(!modern_engine)ShowWindow (linrad_hwnd, iCmdShow);
 
 UpdateWindow (linrad_hwnd);
 screen_hdc=GetDC(linrad_hwnd);

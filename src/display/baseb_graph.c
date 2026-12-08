@@ -4254,6 +4254,7 @@ bg_default:;
   if(modern_digital || (rx_mode == MODE_SSB &&
                      (fg.passband_center > 10 || modern_audio_input())))
                                                   bg.bfo_freq=-bg.bfo_freq;
+  if(modern_engine)modern_engine_baseband();
   bg.check=BG_VERNR;
   bg.fft_avgnum=50;
   bg.pixels_per_point=1;

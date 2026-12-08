@@ -102,6 +102,7 @@ WSADATA wsadata;
 #include "caldef.h"
 #include "screendef.h"
 #include "thrdef.h"
+#include "modern_ui.h"
 #include "keyboard_def.h"
 #include "seldef.h"
 #include "options.h"
@@ -673,6 +674,7 @@ while( !kill_all_flag )
   if( select(FD_SETSIZE, &testfds, (fd_set *)0, 
                                          (fd_set *)0, &timeout) > 0)
     {
+    if(kill_all_flag || netfd.rec_rx == INVSOCK)return;
     if(FD_ISSET(netfd.rec_rx,&testfds))
       {
       nbytes=recv(netfd.rec_rx,buf,sizeof(NET_RX_STRUCT), RECV_FLAG);
@@ -1167,7 +1169,8 @@ while(!kill_all_flag &&
   timeout.tv_sec=0;
   timeout.tv_usec=300000;
   ie=select(FD_SETSIZE, &testfds, (fd_set *)0, (fd_set *)0, &timeout);
-  if(ie > 0)
+// The sockets are closed by another thread when Linrad stops.
+  if(ie > 0 && !kill_all_flag && netfd.any_slave != INVSOCK)
     {
     if(FD_ISSET(netfd.any_slave,&testfds))
       {
@@ -2226,6 +2229,8 @@ if( (ui.network_flag & NET_RX_INPUT) != 0)
       fft1_direction=intbuf[5];
       }
     }     
+  if(modern_engine)modern_engine_network();
+  if(kill_all_flag)return;
   init_genparm(FALSE);
   if( (ui.network_flag & NET_RXIN_FFT1) != 0)
     {

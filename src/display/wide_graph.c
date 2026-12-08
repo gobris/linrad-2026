@@ -1221,7 +1221,11 @@ wg_first_xpixel=wg.xleft+4*text_width;
 wg_last_xpixel=wg.xright-2*text_width;
 wg_xpixels = wg_last_xpixel-wg_first_xpixel+1;
 old_xpix=wg_xpixels;
-if(modern.layout == 0 && rx_mode != MODE_TXTEST)
+if(modern_engine)
+  {
+  modern_engine_view(wg_xpixels);
+  }
+else if(modern.layout == 0 && rx_mode != MODE_TXTEST)
   {
 // The sound of a radio starts at zero.
   if(!clear_old && modern_audio_input())wg.first_xpoint=0;
@@ -1693,6 +1697,13 @@ else
   {
   wg.waterfall_avgnum=1+(int)(1/fft2_blocktime);
   }  
+if(modern_engine)
+  {
+// The interface makes its own averages and wants about 25 spectra per second.
+  wg.fft_avg1num=(int)(0.04/fft1_blocktime);
+  if(wg.fft_avg1num < 1)wg.fft_avg1num=1;
+  wg.spek_avgnum=2*wg.fft_avg1num;
+  }
 check_wg_fft_avgnum();
 }
 

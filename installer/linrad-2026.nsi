@@ -1,6 +1,6 @@
 ; Windows installer for Linrad 2026. Build it with: make installer
-; Installs for the current user, no administrator rights needed. Linrad keeps
-; its settings (par_ files) in its own folder, so the folder must be writable.
+; Installs for the current user, no administrator rights needed. Settings and
+; recordings are in "Linrad 2026 data" in the local application data folder.
 Target amd64-unicode
 !include "MUI2.nsh"
 !define NAME "Linrad 2026"
@@ -25,24 +25,26 @@ SetCompressor /SOLID lzma
 
 Function StartLinrad
   SetOutPath "$INSTDIR"
-  Exec '"$INSTDIR\linrad64.exe"'
+  Exec '"$INSTDIR\linrad-2026.exe"'
 FunctionEnd
 
 Section "Linrad"
   SetOutPath "$INSTDIR"
   ClearErrors
-  File "..\build\windows\linrad64.exe"
-  File "..\build\windows\help.lir"
+  ; Files of earlier versions with the original screens.
+  Delete "$INSTDIR\linrad64.exe"
+  File "..\build\windows\linrad-2026.exe"
+  File "..\build\windows\linrad-engine.exe"
   File "..\build\windows\errors.lir"
+  File "..\build\windows\help.lir"
   File "..\build\windows\README.md"
   File "..\build\windows\LICENSE"
-  File "..\build\windows\LICENSE-DejaVu.txt"
+  File "..\build\windows\LICENSE-*.txt"
   File "..\build\windows\THIRD-PARTY-NOTICES.md"
   CreateDirectory "$INSTDIR\dll"
-  CreateDirectory "$INSTDIR\recordings"
   ; The working folder of a shortcut is the current SetOutPath.
-  CreateShortcut "$SMPROGRAMS\Linrad 2026.lnk" "$INSTDIR\linrad64.exe"
-  CreateShortcut "$DESKTOP\Linrad 2026.lnk" "$INSTDIR\linrad64.exe"
+  CreateShortcut "$SMPROGRAMS\Linrad 2026.lnk" "$INSTDIR\linrad-2026.exe"
+  CreateShortcut "$DESKTOP\Linrad 2026.lnk" "$INSTDIR\linrad-2026.exe"
   WriteRegStr HKCU "Software\Linrad2026" "Folder" "$INSTDIR"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${NAME}"
@@ -55,12 +57,13 @@ SectionEnd
 
 ; Settings, recordings and driver files are kept.
 Section "Uninstall"
-  Delete "$INSTDIR\linrad64.exe"
-  Delete "$INSTDIR\help.lir"
+  Delete "$INSTDIR\linrad-2026.exe"
+  Delete "$INSTDIR\linrad-engine.exe"
   Delete "$INSTDIR\errors.lir"
+  Delete "$INSTDIR\help.lir"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\LICENSE"
-  Delete "$INSTDIR\LICENSE-DejaVu.txt"
+  Delete "$INSTDIR\LICENSE-*.txt"
   Delete "$INSTDIR\THIRD-PARTY-NOTICES.md"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR\dll"

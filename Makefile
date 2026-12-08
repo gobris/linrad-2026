@@ -13,8 +13,8 @@
 
 LINUX_OBJ   = build/linux-obj
 WINDOWS_OBJ = build/windows-obj
-PACKAGE     = src/data/help.lir src/data/errors.lir README.md LICENSE \
-              licenses/LICENSE-DejaVu.txt licenses/THIRD-PARTY-NOTICES.md
+PACKAGE     = src/data/errors.lir src/data/help.lir README.md LICENSE \
+              $(wildcard licenses/*)
 
 help:
 	@sed -n '3,7s/^#//p' Makefile
@@ -22,7 +22,7 @@ help:
 define collect
 	@mkdir -p $(1)
 	@cp -Rpu upstream-build/. $(1)/
-	@find src docs/upstream -type f ! -name '*.md' -exec cp -pu -t $(1) {} +
+	@find src docs/upstream -type f ! -name '*.md' ! -path 'src/gui/*' -exec cp -pu -t $(1) {} +
 endef
 
 linux:
@@ -30,16 +30,22 @@ linux:
 	cd $(LINUX_OBJ) && { [ -f Makefile ] && [ ! Makefile.in -nt Makefile ] || ./configure; }
 	$(MAKE) -C $(LINUX_OBJ) xlinrad64
 	@mkdir -p build/linux
-	@cp -p --remove-destination $(LINUX_OBJ)/xlinrad64 $(PACKAGE) build/linux/
-	@echo "Ready: build/linux/xlinrad64"
+	@rm -f build/linux/xlinrad64
+	@cp -p --remove-destination $(PACKAGE) build/linux/
+	@cp -p --remove-destination $(LINUX_OBJ)/xlinrad64 build/linux/linrad-engine
+	$(MAKE) -f src/gui/gui.mk SYSTEM=linux
+	@echo "Ready: build/linux/linrad-2026"
 
 windows:
 	$(call collect,$(WINDOWS_OBJ))
 	@cp -pu $(WINDOWS_OBJ)/Makefile.msys2.nodebug $(WINDOWS_OBJ)/Makefile
 	$(MAKE) -C $(WINDOWS_OBJ) linrad64.exe
 	@mkdir -p build/windows
-	@cp -p --remove-destination $(WINDOWS_OBJ)/linrad64.exe $(PACKAGE) build/windows/
-	@echo "Ready: build/windows/linrad64.exe"
+	@rm -f build/windows/linrad64.exe
+	@cp -p --remove-destination $(PACKAGE) build/windows/
+	@cp -p --remove-destination $(WINDOWS_OBJ)/linrad64.exe build/windows/linrad-engine.exe
+	$(MAKE) -f src/gui/gui.mk SYSTEM=windows
+	@echo "Ready: build/windows/linrad-2026.exe"
 
 installer: windows
 	cd installer && makensis -V2 linrad-2026.nsi

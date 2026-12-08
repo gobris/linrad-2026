@@ -1,153 +1,149 @@
 # Linrad 2026
 
-An unofficial build of [Linrad](http://sm5bsz.com/linuxdsp/linrad.htm), the SDR receiver by Leif Åsbrink, SM5BSZ, with a readable, modern display. The signal processing is unchanged.
+An unofficial version of [Linrad](http://sm5bsz.com/linuxdsp/linrad.htm), the SDR receiver by Leif Åsbrink, SM5BSZ, with a new user interface. The signal processing is the original one.
 
-![Receiver with the new display](docs/images/receiver.png)
+![Receiver window](docs/images/receiver.png)
 
-<details><summary>Main menu, setup wizard and the original display</summary>
-
-![Main menu](docs/images/menu.png)
-
-![Setup wizard, choice of operating mode](docs/images/profiles.png)
-
-The same recording in the original Linrad:
-
-![Original display](docs/images/receiver-original.png)
-
-</details>
+![Choosing what is connected](docs/images/new-receiver.png)
 
 Based on [fventuri/linrad](https://github.com/fventuri/linrad), 06.00pre rev 1099. The original README is in [docs/upstream](docs/upstream/README.md). Please report problems with this version here, not to the Linrad author.
 
-## What is different
+## How it works
 
-**Display**
+There are two programs. `linrad-2026` is the window you see. `linrad-engine` is the original Linrad without a window. They exchange settings and the spectrum through shared memory, and neither waits for the other, so reception continues when the window is slow or frozen.
 
-- Waterfall with 128 colours in five palettes, instead of 23 colours
-- Connected, filled spectrum curve instead of single dots
-- Anti-aliased text in four sizes
-- Waterfall zero set from the noise floor when reception starts
-- No blurred window on Windows with display scaling
-
-**Setup**
-
-- The setup wizard opens at the first start, and with `Q` in the main menu. It covers the receiver, sound, window size and appearance.
-- Twelve profiles, see below
-- Menus and Yes/No questions can be clicked. The parameter list explains each parameter.
-
-**Mouse**
-
-- The windows have fixed places that follow the window size. A click can no longer move or resize a window by mistake.
-- Toolbar for the common commands, a hint line for the item under the pointer, and a frequency and level readout
-
-**Signal processing comes first**
-
-- The spectrum is drawn from a copy, so processing does not wait for the drawing. The screen thread has lower priority (Linux and Windows).
-- While you drag to select a frequency, the current station continues until the mouse stands still or the button is released.
-- A lock-up of the baseband after fast clicking, also present in the original, is detected and released.
-- If the automatic noise blanker removes everything because the input level is high, its limit is raised until it works again.
-
-## Receiving
-
-| Action | Result |
-|---|---|
-| Click in the spectrum or waterfall | Listen to that frequency |
-| Wheel over the spectrum or waterfall | Zoom around the station |
-| Drag the frequency scale | Scroll |
-| Wheel over the two numbers to the right of the waterfall | Waterfall gain and zero |
-
-| Toolbar | Key | |
-|---|---|---|
-| Menu | `X` | Back to the menu |
-| Colours | `P` | Next waterfall palette |
-| Peak | `H` | Peak hold on or off |
-| Level | `L` | Set the waterfall zero from the noise floor |
-| Zoom +, Zoom - | `I`, `O` | Zoom around the station |
-| Full | `K` | Show the whole band |
-| Rec IQ | `S` | Record the input |
-| Rec audio | `W` | Record the sound |
-| Filter | `D` | Next setting of the noise filter for the sound |
-| Help | `J` | Explain the item under the pointer |
-
-Press `Y` in the main menu to change the appearance. Each item can be set back to the classic look, and the windows can be made movable again. The choices are stored in `par_appearance`; the format of the other `par_` files is unchanged.
-
-## First start on Windows
-
-1. The setup page opens. Choose **1 Receiver input**.
-2. For a radio on a USB cable or with its loudspeaker output connected, choose **An ordinary radio, by its sound**. Click the input, usually *USB Audio CODEC*, then the loudspeaker of the computer.
-3. Click a profile. The spectrum and waterfall open and reception starts.
-
-An ordinary radio gives only its sound, so the spectrum is 6 kHz wide at most. To see a whole band you need an SDR receiver; choose **An SDR receiver** for that. Its settings are still asked for in the original text screens.
-
-## Profiles
-
-Press `P` in the main menu and choose what you want to receive. There are profiles for EME, weak CW, contest CW and SSB, CW and SSB at a noisy location, digital modes, MAP65, beacons, meteor scatter CW, FM and AM. Each profile keeps its own settings, noise filter and frequency, so you can switch between, for example, SSB and WSJT-X without changing anything.
-
-The digital profile gives WSJT-X a flat sound from 200 to 4800 Hz in upper sideband, with constant gain and no noise blanker. The noise filter is locked off. Use a virtual audio cable as sound output.
-
-## Noise filter
-
-The button **Filter** has four settings:
-
-| Setting | Use |
-|---|---|
-| off | The sound is not changed |
-| hiss | Lowers steady background noise |
-| SMPS/LED | Also lowers noise that follows the mains (50 or 60 Hz), as from power supplies, LED lamps and dimmers, and steady carriers. Carriers are left alone in CW |
-| strong | The same, with more effect and more change of the sound |
-
-The filter works only on the sound for the soundcard and on sound recordings. MAP65 and other programs that get their data through the network are not affected. Do not use it with a program that decodes the sound; use the digital profile there.
-
-In tests with synthetic interference, SMPS/LED lowered pulses and carriers by 20 dB or more in the pauses of speech. It cannot recover signals below a steady, even noise. The filter delays the sound by 0.05 to 0.2 seconds.
+The original text screens are not shown. When a receiver needs to be set up, the questions of the original driver code appear as normal dialogs.
 
 ## Install on Windows
 
 Run `linrad-2026-setup.exe`. It installs for the current user, without administrator rights. The program is not signed, so Windows may show a warning. Uninstalling keeps your settings and recordings.
 
-You can also copy the program folder anywhere you can write to. `help.lir` and `errors.lir` must stay next to the program.
+## First start
 
-Linrad starts without extra files. Soundcards through the normal Windows driver, network receivers and recordings need none. Other receivers need the DLL file of their driver, for example `rtlsdr.dll` for an RTL-SDR. Put it in the folder `dll` next to the program. The [Linrad DLL package](http://sm5bsz.com/dll.htm) has most of them and works as it is, and an installed SDRplay API is found by itself.
+A window asks four things:
 
-Recordings are saved in the folder `recordings` next to the settings, not in `C:\linrad_data` or `/home/linrad_data` as in the original.
+1. **What is connected**
+
+   | Choice | For |
+   |---|---|
+   | A radio, by its sound | IC-705, FT-991, TS-590 and others, by USB or loudspeaker output. The spectrum is only as wide as the sound |
+   | An SDR receiver | RTL-SDR, Airspy, Airspy HF+, SDRplay, Perseus, SDR-14, SDR-IQ, SDR-IP, CloudIQ, Afedri, OpenHPSDR, bladeRF, Excalibur, Mirics, ELAD FDM-S1 (Linux), PCIe-9842, ExtIO |
+   | A radio with 12 kHz IF on USB | Radios that can send their IF instead of sound, as the IC-705. The band around the frequency of the radio is shown |
+   | I/Q on a soundcard | SoftRock and similar receivers |
+   | Another computer | Data that another Linrad sends on the network |
+   | A recording | WAV files, and recordings of the input made by Linrad |
+
+2. **The input**: the device, and the questions that belong to it
+3. **What you want to do**: SSB and CW, noisy place, contest, weak CW and EME, beacons, WSJT-X, meteor scatter, AM, FM. This sets mode, filter, AGC, noise filter and display. You can change each of them later
+4. **The loudspeaker and a name**
+
+An SDR receiver needs the library of its driver. On Windows, put the 64 bit DLL in the folder `dll` next to the program, for example `rtlsdr.dll`. The [Linrad DLL package](http://sm5bsz.com/dll.htm) has most of them, and an installed SDRplay API is found by itself. If the library is missing, the program tells you its name.
+
+## Configurations
+
+Each configuration has its own receiver, mode, frequency, filters, display and original Linrad parameters. Change between them in the menu **Configuration** or at the top of the panel. There you can also make, copy, rename and delete them.
+
+If a start fails after a change, the program offers to go back to the settings that worked the last time.
+
+## Basic, Advanced, Expert
+
+Choose in the menu **View**.
+
+| Level | Shows |
+|---|---|
+| Basic | What is needed to listen |
+| Advanced | Also AGC speed, blanker level, spectrum settings, recording of the input, network output and transverters |
+| Expert | Also AGC times, and all parameters of the original Linrad with their normal value, limits and explanation |
+
+## Receiving
+
+| Action | Result |
+|---|---|
+| Click | Listen to that frequency |
+| Wheel | Zoom |
+| Ctrl and wheel, or left and right | Tune in steps |
+| Drag | Move the band sideways |
+| Drag the blue field or its edges | Tune, or change the filter |
+| Wheel on a digit of the frequency | Change that digit |
+| `F` | Type a frequency |
+| Space, `M`, `F1` | Start and stop, mute, help |
+
+With an SDR receiver that Linrad can tune, a frequency outside of the band moves the receiver there.
+
+**DIG** is for WSJT-X and similar programs. The sound is flat and has constant gain, and the noise filter and the blanker are off. Use a virtual audio cable as sound output. With a synthetic FT8 recording, the sound gave 7.0 decodes per period, compared with 7.2 without Linrad.
+
+## Noise filter
+
+| Setting | Use |
+|---|---|
+| Off | The sound is not changed |
+| Hiss | Lowers steady background noise |
+| SMPS/LED | Also lowers noise that follows the mains (50 or 60 Hz), as from power supplies, LED lamps and dimmers, and steady carriers. Carriers are left alone in CW |
+| Strong | The same, with more effect and more change of the sound |
+
+The filter works only on the sound for the soundcard and on sound recordings. Data on the network are not affected. In tests with synthetic interference, SMPS/LED lowered pulses and carriers by 20 dB or more in the pauses of speech. It cannot recover signals below a steady, even noise. The sound is delayed by 0.05 to 0.2 seconds.
+
+## Recordings
+
+**Sound** records what you hear as WAV. **Input** records the whole band in the `.raw` format of Linrad. A small `.ini` file next to each recording holds frequency, mode and time. **File > Open recording** uses it. For WAV files from other programs, the frequency is read from the file or its name, if it is there.
+
+Settings and recordings are in `%LOCALAPPDATA%\Linrad 2026 data` on Windows and `~/.local/share/linrad-2026` on Linux.
+
+## Reporting a problem
+
+Use **Help > Copy diagnostics** and paste the text into an issue. It has the input, its format and level, the mode and changed parameters. It has no folder names.
 
 ## Build
 
-On Linux, with gcc, make, nasm and the X11 and Xext development files:
+On Debian or Ubuntu:
 
+    sudo apt install make gcc g++ nasm libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
     git clone https://github.com/gobris/linrad-2026.git
     cd linrad-2026
     make linux
-    cd build/linux
-    ./xlinrad64
+    build/linux/linrad-2026
 
-For Windows, cross-compiled on Linux with gcc-mingw-w64 and nasm:
+For Windows, cross-compiled on Linux with `gcc-mingw-w64` and `g++-mingw-w64-x86-64`:
 
     make windows
 
-The program is in `build/windows`. `make installer` also makes a setup program, `build/linrad-2026-setup.exe`. It needs NSIS.
+`make installer` also makes the setup program, `build/linrad-2026-setup.exe`. It needs NSIS.
 
 ## Status
 
-Tested with synthetic recordings on Linux: weak CW, normal CW, SSB, FM and AM, and weak CW with two receive channels. The Windows version was tested under Wine in weak CW. Not yet tested with live SDR hardware, sound output, MAP65 or on a real Windows computer. TX is untested.
+Tested on Linux and under Wine, with synthetic signals:
+
+| Input | Tested with |
+|---|---|
+| Radio sound, 12 kHz IF, I/Q on a soundcard | Virtual soundcards under Wine |
+| RTL-SDR, tuning, gain, transverter | A replacement for the driver library, not a real dongle |
+| Network | Two copies on one computer, 16 bit raw data |
+| Recordings | WAV and `.raw` |
+
+**Not tested:** real SDR receivers of any kind, a real radio, a real Windows computer, two receive channels, sound input and output on Linux, MAP65.
 
 Known issues:
 
-- The window cannot be resized with the mouse. Change the size in the setup wizard or with `S` in the main menu.
-- Zoom and scroll still run inside the processing thread. They took about 5 ms in the test, which the input buffers cover.
-- The noise filter has only been tested with synthetic signals.
-- A new frequency restarts the narrow filters, so the sound is interrupted briefly, as in the original.
-- Memory checking found a buffer overflow in radar mode, in the original `radar.c`. Avoid radar mode for now.
+- There is no transmit side in the new interface.
+- A change between SSB/CW/DIG, AM and FM restarts the receiver and takes a few seconds.
+- On Linux, soundcards are chosen with the questions of the original program.
+- Opening a recording from the menu needs `zenity` on Linux. You can also type the path, or give the file on the command line.
+
+The earlier interface inside the original program, with its twelve profiles, EME functions and calibration, can still be started with `linrad-engine --classic`. Memory checking found a buffer overflow in its radar mode, in the original `radar.c`.
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
-| [`src/`](src) | Source code by function. The new display code is in [`src/modern/`](src/modern) |
-| [`docs/`](docs) | Screenshots, and the original Linrad documents in [`docs/upstream/`](docs/upstream) |
+| [`src/`](src) | Source code by function. The new interface is in [`src/gui/`](src/gui), its connection to Linrad in [`src/engine/`](src/engine) |
+| [`docs/`](docs) | Screenshots, plans, and the original Linrad documents in [`docs/upstream/`](docs/upstream) |
+| [`installer/`](installer) | Setup program for Windows |
 | [`licenses/`](licenses) | Notices for fonts and third-party code |
-| [`tools/`](tools) | Script that generates the font data |
+| [`third_party/`](third_party) | Dear ImGui and GLFW |
+| [`tools/`](tools) | Script that generates the font data of the classic interface |
 | [`upstream-build/`](upstream-build) | Original configure script and makefiles, used by the main `Makefile` |
 
-The FFT, noise blanker and mixer source files have the same content as in the original. In `src/dsp`, only `rxout.c` is changed: it calls the noise filter on the way to the soundcard.
+The FFT, noise blanker and mixer source files have the same content as in the original. In `src/dsp`, only `rxout.c` is changed: it calls the noise filter and the volume control on the way to the soundcard.
 
 ## Credits
 
@@ -155,7 +151,7 @@ The FFT, noise blanker and mixer source files have the same content as in the or
 - Franco Venturi, K4VZ, author of the SDRplay API 3 driver. He also keeps the [GitHub copy](https://github.com/fventuri/linrad) this version started from, so most commits with Linrad code in the history carry his name although the code is by SM5BSZ
 - TA2NC, Linrad 2026
 
-The display changes were written with the help of Claude, an AI assistant by Anthropic.
+The new interface was written with the help of Claude, an AI assistant by Anthropic. It uses [Dear ImGui](https://github.com/ocornut/imgui), [GLFW](https://www.glfw.org) and the font Roboto.
 
 ## License
 
