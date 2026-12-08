@@ -2,7 +2,7 @@
 
 | Folder | Contents |
 |---|---|
-| `modern/` | New display code of Linrad 2026: colours, fonts, waterfall, spectrum, main menu |
+| `modern/` | New code of Linrad 2026: `modern_ui.c` colours, fonts and main menu, `modern_rx.c` layout, toolbar and mouse, `modern_setup.c` wizard |
 | `display/` | Graph windows and screen drawing |
 | `ui/` | Menus, help, keyboard, mouse, EME functions, parameter handling |
 | `dsp/` | FFTs, noise blanker, mixers, filters, calibration, demodulation, CW decoding |

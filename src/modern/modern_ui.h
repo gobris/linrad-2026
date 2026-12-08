@@ -13,6 +13,7 @@
 #define MODERN_ACCENT_COLOR 250
 #define MODERN_BORDER_COLOR 251
 #define MODERN_FRAME_COLOR 252
+#define MODERN_PEAK_COLOR 253
 #define MODERN_BLACK 254        // Index 255 is never used.
 
 #define MODERN_THEME_DARK 0
@@ -33,11 +34,17 @@ int font;
 int spectrum;
 int autozero;
 int menu;
+int layout;
 int check;
 }MODERN_PARM;
 extern MODERN_PARM modern;
 
-typedef void (*MODERN_PLOT)(int x, int y, unsigned char color);
+extern float *wg_spectrum_data;
+extern int modern_color_now;
+extern int modern_first_run;
+extern volatile int modern_level_request;
+extern volatile int modern_help_query;
+extern int modern_help_no;
 
 void modern_load(void);
 void modern_palette_6bit(void);
@@ -58,3 +65,34 @@ void modern_appearance_menu(void);
 #if(OSNUM == OSNUM_WINDOWS)
 void modern_win_set_palette(void);
 #endif
+void modern_default_userint(void);
+// modern_ui.c, building blocks for menu pages
+void modern_page(const char *title, const char *right);
+int modern_item(int key, int x, int y, int w, int chip, const char *name,
+                                     const char *label, const char *note);
+void modern_page_wait(void);
+void modern_write_at(int x, int y, unsigned char color, const char *txt);
+// modern_rx.c
+int modern_toolbar_height(void);
+int modern_place_graph(WG_PARMS *a);
+int modern_mouse_press(void);
+void modern_wheel(int direction);
+int modern_rx_key(int key);
+int modern_view_task(void);
+int modern_scale_drag(void);
+int modern_tuned_pixel(void);
+void modern_clear_peak(void);
+void modern_join_erase(int graph);
+void modern_join_draw(int graph, int channels, int x1, int x2);
+int modern_read_help(int no, char *out, int size);
+void modern_rx_update(void);
+void modern_rx_start(void);
+float *modern_copy_spectrum(void);
+void store_in_kbdbuf(int c);
+// wide_graph.c
+void modern_wg_save_old(void);
+// modern_setup.c
+void modern_forget_text(void);
+void modern_record_text(int x, int y, const char *txt);
+int modern_await_click(void);
+void modern_setup_wizard(void);

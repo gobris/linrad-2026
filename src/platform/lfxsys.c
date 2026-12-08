@@ -723,6 +723,7 @@ else
 void xclear_screen(void)
 {
 int i, k;
+modern_forget_text();
 switch (color_depth)
   {
   case 24:
@@ -1288,6 +1289,7 @@ gl_line( x1, yy1, x2, y2, c);
 
 void lclear_screen(void)
 {
+modern_forget_text();
 #if HAVE_SVGALIB == 1
 vga_clear();
 #endif
@@ -2528,6 +2530,7 @@ else
 void fclear_screen(void)
 {
 int i, k;
+modern_forget_text();
 switch (color_depth)
   {
   case 24:

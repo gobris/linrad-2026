@@ -25,6 +25,7 @@
 #include "globdef.h"
 #include "uidef.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "keyboard_def.h"
 #include "thrdef.h"
 
@@ -33,6 +34,7 @@ void check_mouse_actions(void)
 {
 int i, task_info;
 if(kill_all_flag) return;
+if(modern_mouse_press())return;
 if(mouse_inhibit || mouse_task != -1)return;
 if( rbutton_state == new_rbutton_state &&
     lbutton_state == new_lbutton_state )return;

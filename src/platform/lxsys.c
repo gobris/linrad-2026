@@ -80,6 +80,7 @@
 #include "sdrdef.h"
 #include "lscreen.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "keyboard_def.h"
 
 #if HAVE_SHM == 1
@@ -1316,11 +1317,11 @@ while(TRUE)
         {
         if(rx > 0)
           {
-          step_rx_frequency(1);
+          modern_wheel(1);
           }
         else
           {
-          step_rx_frequency(-1);
+          modern_wheel(-1);
           }  
         }
       }

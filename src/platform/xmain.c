@@ -200,6 +200,13 @@ tmp=NULL;
 if (file == NULL)
   {
 screen_setup:;  
+#if HAVE_X11 == 1
+  if(mode_x11)
+    {
+    i=0;
+    goto save_screen;
+    }
+#endif
   printf("\n\nWELCOME TO LINRAD.");
   if(mode_x11)
     {
@@ -269,6 +276,7 @@ get_screen:;
     if(info_flag)exit(10);
 #endif
     }
+save_screen:;
   file = fopen(screen_filename, "w");
   fprintf(file,"%s",screen_types[i]);
   fclose(file);
@@ -1123,11 +1131,11 @@ expo:;
       {  
       if ( (ev.xbutton.button == Button5) != 0)
         {
-        step_rx_frequency(1);
+        modern_wheel(1);
         }
       if ( (ev.xbutton.button == Button4) != 0)
         {
-        step_rx_frequency(-1);
+        modern_wheel(-1);
         }
       }
     else
@@ -1375,8 +1383,6 @@ size_t bytes;
 FILE *file;
 int i, j, k;
 int xxprint;
-char s[10];
-char chr;
 int *uiparm;
 char *parinfo;
 uiparm=(int*)(&ui);
@@ -1399,26 +1405,9 @@ if (file == NULL)
   printf("\n\nSetup file %s missing.",userint_filename);
 full_setup:;
   for(i=0; i<MAX_UIPARM; i++) uiparm[i]=0;
-  welcome_msg();
-  while(fgets(s,8,stdin)==NULL);
-  chr=(char)toupper((int)s[0]);
-  if(chr != 'S' && chr != 'N' && chr != 'E') exit(0);
-  if(chr == 'N')
-    {
-    ui.operator_skil=OPERATOR_SKIL_NEWCOMER;
-    }
-  else
-    {
-    if(chr == 'S')
-      {
-      ui.operator_skil=OPERATOR_SKIL_NORMAL;
-      }
-    else
-      {
-      ui.operator_skil=OPERATOR_SKIL_EXPERT;
-      }
-    }
-  x_global_uiparms(0);
+  printf("\nUsing normal settings. The setup wizard opens in the Linrad window.\n");
+  fflush(NULL);
+  modern_default_userint();
   ui.rx_input_mode=-1;
   ui.tx_dadev_no=UNDEFINED_DEVICE_CODE;
   ui.rx_dadev_no=UNDEFINED_DEVICE_CODE;

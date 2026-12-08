@@ -31,6 +31,7 @@
 #include "fft1def.h"
 #include "fft2def.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "seldef.h"
 #include "graphcal.h"
 #include "vernr.h"
@@ -920,9 +921,47 @@ mouse_active_flag=0;
 make_wide_graph(TRUE);
 }
 
+void modern_wg_save_old(void)
+{
+wg_old_y1=wg.ytop;
+wg_old_y2=wg.ybottom;
+wg_old_x1=wg.xleft;
+wg_old_x2=wg.xright;
+}
+
+// Every new frequency makes the narrow filters start over. Do not tune for
+// each step while the mouse is dragged, the station that is received now is
+// kept until the mouse stands still or the button is released.
+static int select_x;
+static double select_time;
+
+static void modern_select_start(void)
+{
+select_x=mouse_x;
+select_time=current_time();
+}
+
+static void modern_select_frequency(void)
+{
+double t1;
+if(modern.layout == 0 && leftpressed != BUTTON_RELEASED)
+  {
+  t1=current_time();
+  if(abs(mouse_x-select_x) > 1)
+    {
+    select_x=mouse_x;
+    select_time=t1;
+    }
+  if(select_time == 0 || t1-select_time < 0.25)return;
+  select_time=0;
+  }
+wide_graph_selfreq();
+}
+
 void mouse_on_wide_graph(void)
 {
 int event_no;
+if(modern_view_task() || modern_scale_drag())return;
 // First find out if we are on a button or border line.
 for(event_no=0; event_no<MAX_WGBUTT; event_no++)
   {
@@ -944,7 +983,8 @@ if(rx_mode != MODE_TXTEST && rx_mode != MODE_RADAR)
   {
 // Not button or border.
 // Select a frequency.
-  current_mouse_activity=wide_graph_selfreq;
+  current_mouse_activity=modern_select_frequency;
+  modern_select_start();
   }
 else
   {
@@ -1616,7 +1656,7 @@ if(genparm[SECOND_FFT_ENABLE] == 0)
   }
 else
   {
-  wg.waterfall_avgnum=1+(int)(5/fft2_blocktime);
+  wg.waterfall_avgnum=1+(int)(1/fft2_blocktime);
   }  
 check_wg_fft_avgnum();
 }

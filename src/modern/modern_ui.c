@@ -47,19 +47,36 @@
 #endif
 
 #define MODERN_VERNR 1
-#define MODERN_PARMS 7
+#define MODERN_PARMS 8
 static char modern_filename[]="par_appearance";
 static char *modern_parm_text[MODERN_PARMS]={"Theme","Waterfall colours",
          "Font size","Spectrum style","Waterfall auto zero",
-         "Main menu style","check"};
-static const int modern_parm_max[MODERN_PARMS]={2,5,5,2,1,1,MODERN_VERNR};
-MODERN_PARM modern={0,0,0,0,1,0,MODERN_VERNR};
+         "Main menu style","Window layout","check"};
+static const int modern_parm_max[MODERN_PARMS]={2,5,5,2,1,1,1,MODERN_VERNR};
+MODERN_PARM modern={0,0,0,0,1,0,0,MODERN_VERNR};
 static unsigned char original_palette[3*60];
 static int original_saved=FALSE;
 static unsigned char *modern_coverage=NULL;
 static int modern_text_now=-1;
+int modern_color_now=7;
+int modern_first_run=FALSE;
 
 // ********************  settings file  ****************************
+
+// Used instead of questions in the terminal when par_userint is missing.
+void modern_default_userint(void)
+{
+ui.vga_mode=12;
+ui.mouse_speed=8;
+ui.operator_skil=OPERATOR_SKIL_NORMAL;
+ui.font_scale=2;
+ui.screen_width_factor=90;
+ui.screen_height_factor=90;
+ui.process_priority=1;
+ui.max_blocked_cpus=0;
+ui.autostart=0;
+modern_first_run=TRUE;
+}
 
 static void modern_defaults(void)
 {
@@ -233,6 +250,7 @@ for(i=0; i<MODERN_FILL_COLORS; i++)
 c[MODERN_TRACE_COLOR]=trace;
 c[MODERN_ACCENT_COLOR]=accent;
 c[MODERN_BORDER_COLOR]=mix_rgb(c[0],c[7],0.22F);
+c[MODERN_PEAK_COLOR]=mix_rgb(c[0],c[14],0.8F);
 c[MODERN_FRAME_COLOR]=mix_rgb(c[0],c[7],0.42F);
 c[MODERN_BLACK]=black;
 }
@@ -294,6 +312,8 @@ if(modern.waterfall == 5)
   if(i >= MAX_COLOR_SCALE)i=MAX_COLOR_SCALE-1;
   return color_scale[i];
   }
+// No data yet in this part of the waterfall.
+if(level < -60)return 0;
 if(!(level > 0))return MODERN_WF_FIRST;
 if(level >= (float)MAX_COLOR_SCALE)return MODERN_WF_FIRST+MODERN_WF_COLORS-1;
 return (unsigned char)(MODERN_WF_FIRST+
@@ -385,6 +405,7 @@ void modern_textcolor(unsigned char color)
 {
 unsigned char shade[5];
 int i, k;
+modern_color_now=color;
 if(modern_coverage == NULL)
   {
   k=font_w*font_h*256;
@@ -415,6 +436,9 @@ for(i=0; i<k; i++)vga_font[i]=(char)shade[modern_coverage[i]];
 #define MODERN_MAX_WIDTH 16384
 static short int wg_top[MODERN_MAX_WIDTH];
 static short int wg_bottom[MODERN_MAX_WIDTH];
+static int peak_clear_pending=TRUE;
+
+static int peak_row(int xpix, int y, int redrawn);
 
 // Draw one column of the main spectrum. The curve is drawn as a vertical
 // line that joins the value in the column to the left. new_y and old_y are
@@ -422,7 +446,7 @@ static short int wg_bottom[MODERN_MAX_WIDTH];
 void modern_wg_column(int xpix, int new_y, int old_y, int color,
                                                 int cursor, int refresh)
 {
-int i, y, ya, yb, y1, y2, ymin, ymax, left, bkg;
+int i, y, ya, yb, y1, y2, ymin, ymax, left, bkg, peak;
 if(xpix < 0 || xpix >= MODERN_MAX_WIDTH)return;
 left=new_y;
 if(xpix > wg_first_xpixel)left=abs(fft1_spectrum[xpix-1]);
@@ -433,8 +457,8 @@ if(left < new_y)ya=left+1;
 if(left > new_y)yb=left-1;
 ymin=wg.yborder+1;
 ymax=wg.ybottom-1;
-// Do not write on the buttons.
-for(i=0; i<MAX_WGBUTT; i++)
+// Do not write on the buttons. The first five are the border lines.
+for(i=WG_BORDER+1; i<MAX_WGBUTT; i++)
   {
   if(xpix >= wgbutt[i].x1 && xpix <= wgbutt[i].x2 &&
      wgbutt[i].y2 > wg.yborder && wgbutt[i].y1 < wg.ybottom)
@@ -451,8 +475,9 @@ for(i=0; i<MAX_WGBUTT; i++)
   }
 y1=ymin;
 y2=ymax;
+peak=peak_row(xpix,new_y,peak_clear_pending || old_y == wg.ybottom-1);
 // The graph was just redrawn if the old value is at the base line.
-if(!refresh && old_y != wg.ybottom-1)
+if(!refresh && peak < 0 && old_y != wg.ybottom-1)
   {
   y1=wg_top[xpix] < ya ? wg_top[xpix] : ya;
   y2=wg_bottom[xpix] > yb ? wg_bottom[xpix] : yb;
@@ -468,7 +493,11 @@ for(y=y1; y<=y2; y++)
   else
     {
     bkg=wg_background[y];
-    if(cursor >= 0)
+    if(y == peak)
+      {
+      bkg=MODERN_PEAK_COLOR;
+      }
+    else if(cursor >= 0)
       {
       bkg=cursor;
       }
@@ -800,6 +829,7 @@ x+=w+gap;
 y=ytop;
 modern_write(x,y,14,"SETTINGS",30);
 y+=2*text_height;
+y=add_item('Q',x,y,w,1,"Q","Setup wizard","start here");
 y=add_item('U',x,y,w,1,"U",
        "Receiver hardware and sound",NULL);
 if(expert)y=add_item('V',x,y,w,1,"V","Transmit setup",
@@ -846,6 +876,28 @@ modern_wait();
 lir_inkey=to_upper(lir_inkey);
 }
 
+void modern_page(const char *title, const char *right)
+{
+items=0;
+modern_header(title,right);
+}
+
+int modern_item(int key, int x, int y, int w, int chip, const char *name,
+                                     const char *label, const char *note)
+{
+return add_item(key,x,y,w,chip,name,label,note);
+}
+
+void modern_page_wait(void)
+{
+modern_wait();
+}
+
+void modern_write_at(int x, int y, unsigned char color, const char *txt)
+{
+modern_write(x,y,color,txt,250);
+}
+
 // ********************  appearance menu  **************************
 
 static void modern_preview(int y)
@@ -879,10 +931,12 @@ static const char *en[MODERN_PARMS-1][6]={
 {"Automatic","Small","Medium","Large","Extra large","Classic Linrad"},
 {"Filled curve","Line","Classic dots",NULL,NULL,NULL},
 {"Off","On",NULL,NULL,NULL,NULL},
-{"Modern","Classic Linrad",NULL,NULL,NULL,NULL}};
+{"Modern","Classic Linrad",NULL,NULL,NULL,NULL},
+{"Automatic, locked","Free, drag the borders",NULL,NULL,NULL,NULL}};
 static const char *en_name[MODERN_PARMS-1]={"Theme","Waterfall colours","Text size",
-   "Spectrum","Set waterfall zero at start","Main menu"};
-static const char *num[MODERN_PARMS-1]={"1","2","3","4","5","6"};
+   "Spectrum","Set waterfall zero at start","Main menu",
+   "Receive windows"};
+static const char *num[MODERN_PARMS-1]={"1","2","3","4","5","6","7"};
 int i, y, w, n, live, saved;
 int *parm;
 parm=(int*)(&modern);
@@ -892,7 +946,7 @@ redraw:;
 clear_screen();
 items=0;
 modern_header("Appearance",
-        "click or press 1 to 6 to change, Enter to go back");
+        "click or press 1 to 7 to change, Enter to go back");
 y=4*text_height;
 w=screen_width-4*text_width;
 if(w > 80*text_width)w=80*text_width;

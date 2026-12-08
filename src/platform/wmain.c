@@ -773,8 +773,6 @@ void ui_setup(void)
 {
 FILE *file;
 int i, j, k;
-char s[10];
-char chr;
 int *uiparm;
 char *parinfo;
 uiparm=(int*)(&ui);
@@ -788,26 +786,9 @@ if (file == NULL)
   printf("\n\nSetup file %s missing.",userint_filename);
 full_setup:;
   for(i=0; i<MAX_UIPARM; i++) uiparm[i]=0;
-  welcome_msg();
-  while(fgets(s,8,stdin)==NULL);
-  chr=to_upper(s[0]);
-  if(chr != 'S' && chr != 'N' && chr != 'E') exit(0);
-  if(chr == 'N')
-    {
-    ui.operator_skil=OPERATOR_SKIL_NEWCOMER;
-    }
-  else
-    {
-    if(chr == 'S')
-      {
-      ui.operator_skil=OPERATOR_SKIL_NORMAL;
-      }
-    else
-      {
-      ui.operator_skil=OPERATOR_SKIL_EXPERT;
-      }
-    }
-  win_global_uiparms(0);
+  printf("\nUsing normal settings. The setup wizard opens in the Linrad window.\n");
+  fflush(NULL);
+  modern_default_userint();
   if(kill_all_flag) exit(0);
   uiparm_change_flag=TRUE;
   ui.rx_input_mode=-1;

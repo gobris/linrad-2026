@@ -6,6 +6,8 @@ F = File playback control. Select what part(s) to play.
 C = Clear spur elimination tables (If AFC present)
 G = Save entire screen as .GIF file
 M = Toggle freq stepping mode. Center, Passband or BFO (See Left, Right) 
+P = Next waterfall colours.  H = Peak hold.  L = Adjust waterfall level.
+I = Zoom in.  O = Zoom out.  K = Entire range.  J = This list.
 R = Remember tune frequency in autostart mode.
 S = Save input data as file (S again to stop)  
 Alt S = Save frequency vs time from Allan graph (correlation mode 3.)
@@ -47,6 +49,8 @@ F = File playback control. Select what part(s) to play.
 C = Clear spur elimination tables (If AFC present)
 G = Save entire screen as .GIF file
 M = Toggle freq stepping mode. Center, Passband or BFO (See Left, Right) 
+P = Next waterfall colours.  H = Peak hold.  L = Adjust waterfall level.
+I = Zoom in.  O = Zoom out.  K = Entire range.  J = This list.
 R = Remember tune frequency in autostart mode.
 S = Save input data as file (S again to stop)  
 Alt S = Save frequency vs time from Allan graph (correlation mode 3.)

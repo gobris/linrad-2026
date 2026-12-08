@@ -28,6 +28,7 @@
 #include "fft1def.h"
 #include "sigdef.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "thrdef.h"
 #include "vernr.h"
 
@@ -550,6 +551,8 @@ mg_default:;
   if(mg.avgnum < 1)mg.avgnum=1;
   make_power_of_two(&mg.avgnum);
   mg.ygain=(1.01+MG_MIN_SCALESEP)*text_height;
+// The window is lower in the automatic layout.
+  if(modern.layout == 0)mg.ygain*=0.7;
   mg.yzero=-26;
   mg.cal_dbm=0;
   mg.cal_ston=0;

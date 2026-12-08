@@ -29,7 +29,7 @@ linux:
 	cd $(LINUX_OBJ) && { [ -f Makefile ] && [ ! Makefile.in -nt Makefile ] || ./configure; }
 	$(MAKE) -C $(LINUX_OBJ) xlinrad64
 	@mkdir -p build/linux
-	@cp -p $(LINUX_OBJ)/xlinrad64 $(PACKAGE) build/linux/
+	@cp -p --remove-destination $(LINUX_OBJ)/xlinrad64 $(PACKAGE) build/linux/
 	@echo "Ready: build/linux/xlinrad64"
 
 windows:
@@ -37,7 +37,7 @@ windows:
 	@cp -pu $(WINDOWS_OBJ)/Makefile.msys2.nodebug $(WINDOWS_OBJ)/Makefile
 	$(MAKE) -C $(WINDOWS_OBJ) linrad64.exe
 	@mkdir -p build/windows
-	@cp -p $(WINDOWS_OBJ)/linrad64.exe $(PACKAGE) build/windows/
+	@cp -p --remove-destination $(WINDOWS_OBJ)/linrad64.exe $(PACKAGE) build/windows/
 	@echo "Ready: build/windows/linrad64.exe"
 
 clean:

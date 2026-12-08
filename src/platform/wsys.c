@@ -1504,6 +1504,7 @@ if(last_mempix < ia)
 
 void clear_screen(void)
 {
+modern_forget_text();
 memset(mempix, 0, screen_width * screen_height);
 lir_refresh_entire_screen();
 lir_refresh_screen();
@@ -1615,11 +1616,11 @@ switch (msg.message) {
 
     if(m<0)
       {
-      step_rx_frequency(1);
+      modern_wheel(1);
       }
     else
       {
-      step_rx_frequency(-1);
+      modern_wheel(-1);
       }
     }
   else

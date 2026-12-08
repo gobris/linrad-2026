@@ -1132,6 +1132,8 @@ if(k[0] < m[0] || m[0]<genparm_min[parnum] || k[0]>genparm_max[parnum])
   }
 }
 
+#include "modern_setup.c"
+
 void modify_parms(char *line1, int first, int last)
 {
 unsigned int new_sample_rate;
@@ -1229,11 +1231,24 @@ for(i=0; i<no; i++)
     }
   lir_text(1,3+i, s);
   }
-lir_text(1,5+no,"Click a line to change it. F1=Help for the line under the mouse. Enter=CONTINUE");  
+lir_text(1,5+no,"Click a line to change it. Press Enter for CONTINUE.");  
 lir_text(1,3+no,"CONTINUE");  
 settextcolor(15);
 show_mouse();
+explained=-2;
 modloop:;
+if(modern.menu == 0)
+  {
+  i=new_mouse_y/text_height-3;
+  if(i < 0 || i >= no || new_mouse_x > 61*text_width)i=-1-first;
+  if(i+first != explained)
+    {
+    hide_mouse(0,screen_width,0,screen_height);
+    explain_parameter(i+first);
+    settextcolor(15);
+    show_mouse();
+    }
+  }
 if( new_mouse_x!=mouse_x || new_mouse_y!=mouse_y)
   {
   lir_move_mouse_cursor();
@@ -2512,6 +2527,12 @@ if(ocl_active)
 save_uiparm();
 menu_loop:;
 if(kill_all_flag)goto menu_x;
+if(modern_first_run)
+  {
+  open_mouse();
+  modern_setup_wizard();
+  if(kill_all_flag)goto menu_x;
+  }
 tx_setup_flag=FALSE;
 lir_set_title("");
 restore_uiparm();
@@ -2614,6 +2635,8 @@ if(ui.operator_skil != OPERATOR_SKIL_NEWCOMER)
 	  "S=Global parms set up");
 line++;
 lir_text(1, line, "U=A/D and D/A set up for RX");
+line++;
+lir_text(1, line, "Q=Setup wizard");
 line++;
 lir_text(1, line, "Y=Appearance (colours, fonts)");
 line++;
@@ -2873,6 +2896,11 @@ switch ( lir_inkey )
     }
   break;
     
+  case 'Q':
+  modern_setup_wizard();
+  if(kill_all_flag)goto menu_x;
+  goto menu_loop;
+
   case 'Y':
   modern_appearance_menu();
   if(kill_all_flag)goto menu_x;
@@ -3300,6 +3328,8 @@ wt_kbd:;
   line++;
   sprintf(s,"B = Back to %s without change",rxmodes[rx_mode]);
   lir_text(12,line,s);
+  line++;
+  lir_text(12,line,"X = Main menu");
   line++;
   lir_text(12,line,"P = Change parameters");
   line++;

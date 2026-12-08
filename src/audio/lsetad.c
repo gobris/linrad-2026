@@ -4180,6 +4180,11 @@ return TRUE;
 
 void select_sound_system(void)
 {
+#if HAVE_OSS != 1
+// There is no choice without OSS.
+ui.use_alsa|=NATIVE_ALSA_USED|SOUND_SYSTEM_DEFINED;
+return;
+#else
 clear_screen();
 lir_text(5,5,"Select sound system");
 lir_text(5,7,"0=ALSA");
@@ -4203,6 +4208,7 @@ else
     }  
   }
 ui.use_alsa|=SOUND_SYSTEM_DEFINED;
+#endif
 }
 
 void set_rx_io(void)

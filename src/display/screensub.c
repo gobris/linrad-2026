@@ -1247,6 +1247,9 @@ lir_setpixel(xpix,new_y,10);
 fft1_corr_spectrum_tot[xpix]=new_y;
 }
 
+// The averaged spectrum to show, see screen_routine().
+float *wg_spectrum_data;
+
 void update_wg_spectrum(void)
 {
 int i,m,mm, xpix;
@@ -1343,7 +1346,7 @@ if(wg.xpoints_per_pixel == 1 || wg.pixels_per_xpoint == 1)
       {
       cl=12;
       }
-    update_wg(xpix,(int)(wg_yfac_log*log10(fft1_slowsum[i]*wg_yfac_power)),cl);
+    update_wg(xpix,(int)(wg_yfac_log*log10(wg_spectrum_data[i]*wg_yfac_power)),cl);
     i++;
     }
   }    
@@ -1353,7 +1356,7 @@ else
     {
 // There are more pixels than data points so we must interpolate.
     i=wg.first_xpoint+(wg_first_xpixel-wg_first_xpixel)/wg.pixels_per_xpoint;
-    yval1=wg_yfac_log*log10(fft1_slowsum[i]*wg_yfac_power);
+    yval1=wg_yfac_log*log10(wg_spectrum_data[i]*wg_yfac_power);
     if(liminfo[i]==0)
       {
       cl=15;
@@ -1367,7 +1370,7 @@ else
     for(xpix=wg_first_xpixel; 
         xpix<wg_last_xpixel; xpix+=wg.pixels_per_xpoint)
       {
-      t1=wg_yfac_log*log10(fft1_slowsum[i]*wg_yfac_power);
+      t1=wg_yfac_log*log10(wg_spectrum_data[i]*wg_yfac_power);
       der1=(t1-yval1)/wg.pixels_per_xpoint;
       m=xpix+wg.pixels_per_xpoint/2;  
       if(m>wg_last_xpixel)m=wg_last_xpixel;
@@ -1412,10 +1415,10 @@ else
         {
         cl=12;
         }
-      t1=fft1_slowsum[i]*wg.xpoints_per_pixel;
+      t1=wg_spectrum_data[i]*wg.xpoints_per_pixel;
       for(k=1; k<wg.xpoints_per_pixel; k++)
         {
-        t1+=(fft1_slowsum[i+k]+fft1_slowsum[i-k])*(wg.xpoints_per_pixel-k);
+        t1+=(wg_spectrum_data[i+k]+wg_spectrum_data[i-k])*(wg.xpoints_per_pixel-k);
         if(liminfo[i+k]!=0||liminfo[i-k]!=0)cl=12;
         }
       update_wg(xpix,(int)(wg_yfac_log*log10(t1*wg_yfac_power)),cl);
@@ -1439,7 +1442,7 @@ if(fft1_correlation_flag == 1)
     dt2=0;
     for(i=ia; i<=ib; i++)
       {
-      dt2+=fft1_slowsum[i];
+      dt2+=wg_spectrum_data[i];
       dt1+=sqrt(fft1_slowcorr_tot[2*i]*fft1_slowcorr_tot[2*i]+
                 fft1_slowcorr_tot[2*i+1]*fft1_slowcorr_tot[2*i+1]);
       }

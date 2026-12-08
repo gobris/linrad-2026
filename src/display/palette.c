@@ -126,3 +126,4 @@ unsigned char svga_palette[]={
 0,0,0,0,0,0,0,0,0,0,0,0};
 
 #include "modern_ui.c"
+#include "modern_rx.c"

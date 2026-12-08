@@ -30,6 +30,7 @@
 #include "uidef.h"
 #include "fft1def.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "seldef.h"
 #include "sigdef.h"
 #include "thrdef.h"
@@ -771,6 +772,11 @@ lir_sleep(5000000);
 void help_message(int msg_no)
 {
 int i, line;
+if(modern_help_query)
+  {
+  modern_help_no=msg_no;
+  return;
+  }
 if(msg_no < 0)return;
 msg_filename="help.lir";
 line=0;

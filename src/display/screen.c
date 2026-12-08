@@ -663,6 +663,7 @@ int color1, color2;
 int new_y1, new_y2,old_y1, old_y2, ymax;
 float p1,p2,p3,p4,der1,der2;
 float pwrfac;
+kk=0;
 ymax=bg_ymax;
 if(genparm[CW_DECODE_ENABLE] != 0)ymax-=3;
 pwrfac=bg.yfac_power/fft3_slowsum_cnt;
@@ -672,6 +673,7 @@ pp=bg.pixels_per_point;
 bg_xpix2=bg_last_xpixel-pp/2;
 i=(bg_xpix1-bg_first_xpixel)/pp;
 hide_mouse(bg_xpix1,bg_xpix2,ymax,bg_y0);
+if(!sw_onechan)modern_join_erase(1);
 if(sw_onechan)
   {  
   p2=bg.yfac_log*log10(fft3_slowsum[i]*pwrfac);
@@ -909,6 +911,7 @@ else
     i++;
     }
   }
+if(!sw_onechan)modern_join_draw(1, 2, bg_xpix1, kk);
 frequency_readout();
 }
 
@@ -3311,6 +3314,12 @@ static int bg_autozero_lines=0;
 
 static void wg_autozero(void)
 {
+if(modern_level_request)
+  {
+  modern_level_request=0;
+  wg_autozero_lines=1;
+  bg_autozero_lines=1;
+  }
 if(wg_autozero_lines == 0)return;
 wg_autozero_lines--;
 if(wg_autozero_lines != 0)return;
@@ -3531,6 +3540,7 @@ else
   }
 i=0;
 hide_mouse(hg_first_xpixel, hg_last_xpixel, hg_ymax, hg_y0);
+modern_join_erase(0);
 if(sw_onechan)
   {
   hgm1=hg_spectrum[hg_center];
@@ -3795,6 +3805,7 @@ else
       }
     }
   }
+modern_join_draw(0, sw_onechan ? 1 : 2, hg_first_xpixel, hg_last_xpixel-1);
 }
 
 void make_fft3_scale(void)
@@ -4010,11 +4021,13 @@ if(ui.operator_skil != OPERATOR_SKIL_NEWCOMER &&
   lir_text(20,screen_last_line,s);
   settextcolor(7);
   }
+modern_rx_start();
 wg_autozero_lines=0;
 bg_autozero_lines=0;
 if(modern.autozero)
   {
   wg_autozero_lines=8;
+  if(genparm[SECOND_FFT_ENABLE] != 0)wg_autozero_lines=3;
   bg_autozero_lines=4;
   }
 restart:;
@@ -4069,9 +4082,21 @@ while(thread_command_flag[THREAD_SCREEN]==THRFLAG_ACTIVE)
   if(sd[SC_SHOW_FFT1]!=sc[SC_SHOW_FFT1])
     {
     sd[SC_SHOW_FFT1]=sc[SC_SHOW_FFT1];
-    lir_mutex_lock(MUTEX_FFT1SLOWSUM);
-    update_wg_spectrum();
-    lir_mutex_unlock(MUTEX_FFT1SLOWSUM);
+    wg_spectrum_data=NULL;
+    if(fft1_correlation_flag == 0 && rx_mode < MODE_TXTEST)
+                                   wg_spectrum_data=modern_copy_spectrum();
+    if(wg_spectrum_data != NULL)
+      {
+      update_wg_spectrum();
+      }
+    else
+      {
+      lir_mutex_lock(MUTEX_FFT1SLOWSUM);
+      wg_spectrum_data=fft1_slowsum;
+      update_wg_spectrum();
+      lir_mutex_unlock(MUTEX_FFT1SLOWSUM);
+      }
+    modern_rx_update();
     if(kill_all_flag) goto screen_exit;
     }  
   if(sd[SC_SHOW_FFT2]!=sc[SC_SHOW_FFT2]&& 

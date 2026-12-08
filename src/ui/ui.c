@@ -752,6 +752,7 @@ void lir_text(int x, int y, char *txt)
 char s[512];
 int i,j;
 if(x<0 || y<0 || y > screen_last_line)return;
+modern_record_text(x,y,txt);
 i=0;
 while(txt[i] != 0)i++;
 if(x+i <= screen_last_col)
@@ -851,6 +852,7 @@ fprintf( stderr,
 
 void aw_keyb(void)
 {
+if(modern_await_click())return;
 while(keyboard_buffer_ptr == keyboard_buffer_used)
   {
   if(keyboard_buffer_ptr == keyboard_buffer_used)
@@ -973,6 +975,11 @@ while(thread_command_flag[THREAD_USER_COMMAND] == THRFLAG_ACTIVE)
     switch(usercontrol_mode)
       {
       case USR_NORMAL_RX:
+      if(modern_rx_key(lir_inkey))
+        {
+        if(kill_all_flag) goto user_error_exit;
+        break;
+        }
 // Used cases in alphabetic order:
 // +
 // -
@@ -2327,6 +2334,7 @@ graph_mincheck(a);
 
 void check_graph_placement(WG_PARMS *a)
 {
+if(modern_place_graph(a))return;
 graph_mincheck(a);
 if(fg_flag)avoid_graph_collision(a,(void*)(&fg));
 if(wg_flag)avoid_graph_collision(a,&wg);
