@@ -3001,6 +3001,11 @@ switch ( lir_inkey )
 
   case 'U':
 setad:;
+  if(modern.menu == 0 && modern_choose_hardware())
+    {
+    if(kill_all_flag)goto menu_x;
+    goto menu_loop;
+    }
   sys_func(THRFLAG_SET_RX_IO);
   if(kill_all_flag) goto menu_x;
   verify_network(FALSE);
@@ -3100,7 +3105,15 @@ setad:;
   if(kill_all_flag) goto menu_x;
   settextcolor(15);
   clear_lines(message_line,screen_last_line);
-  lir_text(1, message_line, "User interface setup saved");
+  lir_text(1, message_line, "Settings saved.");
+  if(modern.menu == 0)
+    {
+    settextcolor(7);
+    uiparm_change_flag=FALSE;
+    lir_refresh_screen();
+    lir_sleep(900000);
+    goto menu_loop;
+    }
   k=message_line;
   for(i=0; i<MAX_UIPARM-1; i+=2)
     {
@@ -3135,6 +3148,7 @@ start_mode:;
   if(ui.operator_skil == OPERATOR_SKIL_NEWCOMER && newcomer_rx_modes[rx_mode]==0)goto menu_loop;
   if(ui.operator_skil != OPERATOR_SKIL_EXPERT && rx_mode == MODE_TUNE)goto menu_loop;
   if( (ui.network_flag&NET_RX_INPUT)==0 && ui.rx_input_mode < 0)goto setad;
+  modern_prepare_mode(rx_mode);
 do_pc_radio:;
   if(ui.rx_dadev_no == DISABLED_DEVICE_CODE)
     {

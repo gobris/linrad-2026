@@ -1221,6 +1221,35 @@ wg_first_xpixel=wg.xleft+4*text_width;
 wg_last_xpixel=wg.xright-2*text_width;
 wg_xpixels = wg_last_xpixel-wg_first_xpixel+1;
 old_xpix=wg_xpixels;
+if(modern.layout == 0 && rx_mode != MODE_TXTEST)
+  {
+// The sound of a radio starts at zero.
+  if(!clear_old && modern_audio_input())wg.first_xpoint=0;
+// Always fill the window. Enlarge a small transform.
+  if(wg.pixels_per_xpoint > 0)
+    {
+    while(wg_xpixels/wg.pixels_per_xpoint > fft1_size)
+      {
+      wg.pixels_per_xpoint*=2;
+      wg.xpoints_per_pixel=0;
+      }
+    }
+  else
+    {
+    if(wg.xpoints_per_pixel < 1)wg.xpoints_per_pixel=1;
+    while(wg.xpoints_per_pixel > 1 &&
+               wg_xpixels*wg.xpoints_per_pixel > fft1_size)wg.xpoints_per_pixel--;
+    if(wg.xpoints_per_pixel == 1)
+      {
+      wg.pixels_per_xpoint=1;
+      while(wg_xpixels/wg.pixels_per_xpoint > fft1_size)
+        {
+        wg.pixels_per_xpoint*=2;
+        wg.xpoints_per_pixel=0;
+        }
+      }
+    }
+  }
 if(wg.pixels_per_xpoint != 0)
   {
   wg.xpoints=wg_xpixels/wg.pixels_per_xpoint;

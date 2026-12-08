@@ -107,3 +107,5 @@ int modern_sound_devices(int output, char names[][40], int max);
 int modern_use_sound_input(int dev, int speed);
 int modern_use_sound_output(int dev);
 int modern_choose_profile(void);
+void modern_prepare_mode(int mode);
+int modern_choose_hardware(void);

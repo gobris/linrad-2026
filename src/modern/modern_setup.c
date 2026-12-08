@@ -507,6 +507,25 @@ ui.rx_ad_speed=save_speed;
 return ok;
 }
 
+// A parameter file that was made for a fast receiver gives a very coarse
+// spectrum with the sound of a radio.
+static int parfile_too_coarse(const char *name)
+{
+char line[200];
+FILE *file;
+int k, n;
+if(ui.rx_ad_speed <= 0 || ui.rx_ad_speed >= 24000)return FALSE;
+file=fopen(name,"r");
+if(file == NULL)return FALSE;
+n=(int)strlen(genparm_text[FIRST_FFT_BANDWIDTH]);
+k=0;
+if(fgets(line,sizeof(line),file) != NULL &&
+   strncmp(line,genparm_text[FIRST_FFT_BANDWIDTH],(size_t)n) == 0)
+                                              sscanf(&line[n]," [%d]",&k);
+fclose(file);
+return k > 4000;
+}
+
 // Make profile no the one in use for its receive mode.
 static int use_profile(int no, char *msg)
 {
@@ -524,7 +543,7 @@ if(active_profile[mode] != no)
   active_profile[mode]=no;
   }
 old_speed=parfile_speed(rxpar_filenames[mode]);
-if(old_speed == 0 ||
+if(old_speed == 0 || parfile_too_coarse(rxpar_filenames[mode]) ||
          (ui.rx_ad_speed > 0 && abs(old_speed-speed) > 0.0002*speed))
   {
   if(!new_profile_files(no,speed))
@@ -588,6 +607,28 @@ for(i=0; i<MAX_PROFILE; i++)
     }
   }
 return -1;
+}
+
+// A receive mode was selected directly in the menu. Make sure that its files
+// fit the receiver so the original parameter screens are not needed.
+void modern_prepare_mode(int mode)
+{
+char msg[200];
+int i, old_speed;
+if(mode < 0 || mode > MODE_QRSS || diskread_flag >= 2 ||
+   ui.rx_ad_speed <= 0 || (ui.network_flag&NET_RX_INPUT) != 0)return;
+load_active_profiles();
+old_speed=parfile_speed(rxpar_filenames[mode]);
+if(old_speed != 0 && !parfile_too_coarse(rxpar_filenames[mode]) &&
+         abs(old_speed-ui.rx_ad_speed) <= 0.0002*ui.rx_ad_speed)return;
+i=active_profile[mode];
+if(i < 0)
+  {
+  i=0;
+  while(i < MAX_PROFILE && profile[i].mode != mode)i++;
+  if(i == MAX_PROFILE)return;
+  }
+use_profile(i,msg);
 }
 
 // P in the main menu. Returns the receive mode to start or -1.
@@ -844,6 +885,17 @@ switch(lir_inkey)
 return FALSE;
 #else
 sdr_page();
+return FALSE;
+#endif
+}
+
+// U in the main menu. Returns FALSE when the original screen should be used.
+int modern_choose_hardware(void)
+{
+#if(OSNUM == OSNUM_WINDOWS)
+modern_setup_wizard();
+return TRUE;
+#else
 return FALSE;
 #endif
 }

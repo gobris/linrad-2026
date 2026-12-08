@@ -548,6 +548,13 @@ if (read_modepar_file(GRAPHTYPE_FG) == 0)
     }
   make_modepar_file(GRAPHTYPE_FG);
   }
+if(modern_audio_input())
+  {
+// The scale always shows the frequency of the sound, also when the file is
+// from another receiver.
+  fg.passband_center=0.000001*ui.rx_ad_speed/4;
+  fg.passband_direction=1;
+  }
 if(diskread_flag == 2)
   {  
   fg.passband_direction=fft1_direction;
