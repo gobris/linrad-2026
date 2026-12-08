@@ -137,3 +137,77 @@ The workflow should not require the user to manually reconstruct all settings ev
 ## Recommended first deliverable
 
 Before implementing the UI, produce a short code-level map of the current parameter ownership and profile save/load path, then implement the smallest backward-compatible change that allows multiple named user configurations to preserve distinct source settings. Keep the built-in presets as templates and preserve the existing mode-specific parameter files where feasible.
+
+
+## Additional recommended improvements
+
+These items complement the configuration/profile work. They are UI, observability, and workflow improvements; they do not require changing DSP algorithms.
+
+### 1. Receiver status strip
+
+Add a compact, persistent status area that makes the active receive chain legible at a glance. Show only fields that are meaningful and available for the selected source, such as:
+
+- Active source/device and connection or stream state
+- Actual input sample rate and format, where known
+- Selected receive mode and frequency
+- Input level, with a clear overload/clipping indication when detectable
+- Channel interpretation or routing when relevant
+
+Distinguish configured values from measured/runtime values. Do not display guessed values or imply that a device is healthy merely because it was selected. Keep detailed diagnostics out of the compact strip.
+
+### 2. Make source and channel interpretation explicit
+
+Expose the actual source and channel mapping in the setup summary and relevant controls. Present normal/reverse, channel order, and similar choices only when the selected source and current processing path support them. Explain what each choice means in the current context.
+
+Validate incompatible or incomplete mappings before starting reception. Where validation is impossible, state that limitation instead of silently selecting a mapping. Do not treat ordinary mono audio as I/Q or infer channel semantics from a device name.
+
+### 3. One-action diagnostics report
+
+Provide a **Copy diagnostics** or equivalent action that assembles a concise, shareable report. Include useful, available facts such as Linrad version/build, OS/platform, selected source and driver, configured versus actual sample rate/format, stream/device state, relevant channel mapping, input-level/overload state, and recent initialization or I/O errors.
+
+- Clearly label unavailable fields; do not fabricate them.
+- Avoid including personal paths, credentials, network secrets, or unrelated machine details by default.
+- Make the report copyable as plain text and useful for bug reports without requiring users to reproduce every setup screen.
+
+### 4. Safe apply, save, and rollback
+
+Separate temporary changes from durable configuration updates. Make the current save target visible and provide clear actions for applying changes, saving, saving as a new configuration, and reverting.
+
+For changes that require device reinitialization, validate and initialize the candidate setup before replacing the currently working state whenever feasible. If loading or initialization fails, preserve the previous working configuration and provide a specific recovery path. Avoid partial file swaps and silent fallback. Where a fully atomic transition is not possible, make the interruption and rollback behavior explicit.
+
+### 5. Spectrum and waterfall interaction polish
+
+Improve usability without altering the underlying signal processing:
+
+- Keep frequency, span, zoom, and relevant scale state visible.
+- Make the cursor/readout clear and consistent with the displayed scale.
+- Provide an obvious way to restore the previous or default view.
+- Add contextual actions and keyboard equivalents for common navigation/selection operations.
+- Ensure mouse interactions do not remove or weaken existing keyboard workflows.
+
+Prioritize clarity and predictable interaction over decorative changes. Verify that display changes do not accidentally modify receiver/DSP parameters.
+
+### 6. Recording and replay workflow
+
+Make recording/replay easier to use as a repeatable receive setup:
+
+- Show recording state and destination clearly, with safeguards against accidental overwrite or silent failure.
+- Associate recordings with useful metadata when available: source/input format, sample rate, channel layout, timestamp, and relevant configuration identity.
+- Allow a recording to be reopened with its compatible configuration, while clearly distinguishing settings that can be restored from settings that are inherently tied to the original hardware or live source.
+- Do not imply that replay recreates live hardware state or that unsupported metadata can be recovered.
+
+First verify the existing recording formats and metadata capabilities; keep this workflow compatible with established Linrad behavior.
+
+### 7. Align help, errors, and diagnostics terminology
+
+Use consistent names for sources, channels, modes, and parameters across setup screens, help text, status, and error messages. When an operation fails, explain what failed, which configuration/source was involved, and the next useful action.
+
+Where appropriate, include a short error code or diagnostic identifier that can be copied into a report. Reuse existing help/hint mechanisms, and keep explanations available by keyboard and non-hover interaction.
+
+## Suggested priority
+
+1. **Receiver status + one-action diagnostics + safe rollback** — highest immediate value for troubleshooting and avoiding lost working setups.
+2. **Explicit source/channel interpretation + recording/replay workflow** — reduces configuration mistakes and makes setups reproducible.
+3. **Spectrum/waterfall interaction polish + terminology consistency** — improves daily usability after the core configuration and recovery paths are dependable.
+
+Implement these incrementally. Treat the status/diagnostics/rollback work as the first follow-on milestone after tracing and stabilizing configuration ownership and save/load behavior.
