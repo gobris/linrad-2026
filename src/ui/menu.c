@@ -2683,7 +2683,7 @@ if(uiparm_change_flag==TRUE)
 settextcolor(7);
 if(kill_all_flag) goto menu_x;
 #if OSNUM == OSNUM_WINDOWS
-if(first_keypress == 0)
+if(first_keypress == 0 && dll_version > 0)
   {
   j=0;
   if(dll_version > 0)

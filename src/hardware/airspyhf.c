@@ -289,8 +289,7 @@ int info;
 if(airspyhf_library_flag)return;
 info=0;
 sprintf(airspyhf_dllname,"%sairspyhf.dll",DLLDIR);
-airspyhf_libhandle=LoadLibraryEx(airspyhf_dllname, NULL, 
-                                                LOAD_WITH_ALTERED_SEARCH_PATH);
+airspyhf_libhandle=modern_load_dll(airspyhf_dllname);
 if(!airspyhf_libhandle)goto airspyhf_load_error;
 info=1;
 airspyhf_open=(p_airspyhf_open)(void*)GetProcAddress(airspyhf_libhandle,

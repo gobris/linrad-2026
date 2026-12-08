@@ -163,8 +163,7 @@ int info;
 if(mirisdr_library_flag)return;
 info=0;
 sprintf(mirics_dllname,"%smirisdr.dll",DLLDIR);
-mirisdr_libhandle=LoadLibraryEx(mirics_dllname, NULL, 
-                                             LOAD_WITH_ALTERED_SEARCH_PATH);
+mirisdr_libhandle=modern_load_dll(mirics_dllname);
 if(!mirisdr_libhandle)goto mirisdr_load_error;
 info=1;
 mirisdr_get_band=(p_mirisdr_get_band)(void*)GetProcAddress(mirisdr_libhandle, "mirisdr_get_band");

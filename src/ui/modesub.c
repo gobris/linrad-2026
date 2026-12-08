@@ -22,6 +22,7 @@
 
 #include "osnum.h"
 #include "globdef.h"
+#include "modern_ui.h"
 #ifdef _MSC_VER
   #include <sys/types.h>
 #endif
@@ -1438,6 +1439,7 @@ while(s[k]!=0)
 if(j==0)
 #endif  
   {
+  modern_make_folder(dir);
   sprintf(fnm,"%s%s",dir,s);  
   }
 else
@@ -2464,7 +2466,12 @@ switch(ui.rx_addev_no)
             break;
             }
 #if(OSNUM == OSNUM_WINDOWS)
-          if(dll_version >= 5)
+          if(!parport_installed && wse.parport != USB2LPT16_PORT_NUMBER)
+            {
+            sprintf(ss,"Parallel port driver (inpout) not installed");
+            break;
+            }
+          if(IsInpOutDriverOpen != NULL && wse.parport != USB2LPT16_PORT_NUMBER)
             {
             if(!IsInpOutDriverOpen())
               {

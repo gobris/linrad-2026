@@ -576,7 +576,7 @@ int info;
 info=0;
 sprintf(bladerf_dllname,"%sbladeRF.dll",DLLDIR);
 
-bladerf_libhandle=LoadLibraryEx(bladerf_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+bladerf_libhandle=modern_load_dll(bladerf_dllname);
 if(bladerf_libhandle == NULL)goto load_error; 
 info=1;
 bladerf_get_device_list=(p_bladerf_get_device_list)

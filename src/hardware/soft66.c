@@ -108,8 +108,7 @@ int info;
 if(soft66_library_flag)return;
 info=0;
 sprintf(soft66_dllname,"%ssoft66.dll",DLLDIR);
-soft66_libhandle=LoadLibraryEx(soft66_dllname, NULL, 
-                                            LOAD_WITH_ALTERED_SEARCH_PATH);
+soft66_libhandle=modern_load_dll(soft66_dllname);
 if(!soft66_libhandle)goto soft66_load_error;
 info=1;
 soft66_new=(p_soft66_new)(void*)GetProcAddress(soft66_libhandle, "soft66_new");

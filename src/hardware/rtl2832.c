@@ -120,7 +120,7 @@ int info;
 if(rtlsdr_library_flag)return;
 info=0;
 sprintf(rtlsdr_dllname,"%srtlsdr.dll",DLLDIR);
-rtlsdr_libhandle=LoadLibraryEx(rtlsdr_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+rtlsdr_libhandle=modern_load_dll(rtlsdr_dllname);
 if(!rtlsdr_libhandle)goto rtlsdr_load_error;
 info=1;
 rtlsdr_reset_buffer=(p_rtlsdr_reset_buffer)(void*)GetProcAddress(rtlsdr_libhandle, "rtlsdr_reset_buffer");

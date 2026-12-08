@@ -15,13 +15,15 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Install dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y gcc-mingw-w64 nasm libx11-dev libxext-dev zip
+        run: sudo apt-get update -qq && sudo apt-get install -y gcc-mingw-w64 nasm libx11-dev libxext-dev zip nsis
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Build for Linux
         run: make linux
       - name: Build for Windows
         run: make windows
+      - name: Build the Windows installer
+        run: make installer
       - name: Package
         if: startsWith(github.ref, 'refs/tags/')
         run: |
@@ -30,7 +32,7 @@ jobs:
           mv windows linrad-2026-win64
           zip -r linrad-2026-linux64.zip linrad-2026-linux64
           zip -r linrad-2026-win64.zip linrad-2026-win64
-          sha256sum *.zip > checksums-sha256.txt
+          sha256sum *.zip linrad-2026-setup.exe > checksums-sha256.txt
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
@@ -39,4 +41,5 @@ jobs:
           files: |
             build/linrad-2026-linux64.zip
             build/linrad-2026-win64.zip
+            build/linrad-2026-setup.exe
             build/checksums-sha256.txt

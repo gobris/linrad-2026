@@ -320,7 +320,7 @@ k=-1;
 for(i=0; i<NO_OF_PADLL; i++)
   {
   sprintf(pa_dllname,"%s%s",DLLDIR,portaudio_dll_files[i]);
-  pa_libhandle=LoadLibraryEx(pa_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+  pa_libhandle=modern_load_dll(pa_dllname);
   if(pa_libhandle == NULL)
     {
     settextcolor(22);
@@ -371,7 +371,7 @@ int i, info;
 i=((ui.use_alsa&PORTAUDIO_DLL_VERSION)>>5)-1;
 info=0;
 sprintf(pa_dllname,"%s%s.dll",DLLDIR,portaudio_dll_files[i]);
-pa_libhandle=LoadLibraryEx(pa_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+pa_libhandle=modern_load_dll(pa_dllname);
 if(pa_libhandle == NULL)goto load_error; 
 info=1;
 Pa_GetErrorText=(p_Pa_GetErrorText)(void*)GetProcAddress(pa_libhandle,"Pa_GetErrorText");

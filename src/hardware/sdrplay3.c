@@ -789,7 +789,7 @@ static HANDLE sdrplay3_libhandle;
 static int load_library(void) {
   char sdrplay3_dllname[80];
   snprintf(sdrplay3_dllname, 80, "%ssdrplay_api", DLLDIR);
-  sdrplay3_libhandle = LoadLibraryEx(sdrplay3_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+  sdrplay3_libhandle = modern_load_dll(sdrplay3_dllname);
   return sdrplay3_libhandle ? TRUE : FALSE;
 }
 static void *get_function_address(const char *name) {

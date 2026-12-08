@@ -68,23 +68,25 @@
 
 #if OSNUM == OSNUM_LINUX
 #if DARWIN == 1
-#define GIFDIR "/linrad_data/"
-#define WAVDIR "/linrad_data/"
-#define RAWDIR "/linrad_data/"
-#define ALLANDIR "/linrad_data/"
+#define GIFDIR "recordings/"
+#define WAVDIR "recordings/"
+#define RAWDIR "recordings/"
+#define ALLANDIR "recordings/"
 #else
-#define GIFDIR "/home/linrad_data/"
-#define WAVDIR "/home/linrad_data/"
-#define RAWDIR "/home/linrad_data/"
-#define ALLANDIR "/home/linrad_data/"
+#define GIFDIR "recordings/"
+#define WAVDIR "recordings/"
+#define RAWDIR "recordings/"
+#define ALLANDIR "recordings/"
 #endif
 #endif
 
 #if OSNUM == OSNUM_WINDOWS
-# define GIFDIR "C:\\linrad_data\\"
-# define WAVDIR "C:\\linrad_data\\"
-# define RAWDIR "C:\\linrad_data\\"
-#define ALLANDIR "C:\\linrad_data\\"
+# define GIFDIR "recordings\\"
+# define WAVDIR "recordings\\"
+# define RAWDIR "recordings\\"
+#define ALLANDIR "recordings\\"
+// Looks in the folder dll next to the program before DLLDIR, see wsys.c
+void *modern_load_dll(const char *name);
 # if IA64 == 0
 #  define DLLDIR "C:\\linrad\\dll\\"
 #  else

@@ -69,6 +69,16 @@ Based on [fventuri/linrad](https://github.com/fventuri/linrad), 06.00pre rev 109
 
 Press `Y` in the main menu to change the appearance. Each item can be set back to the classic look, and the windows can be made movable again. The choices are stored in `par_appearance`; the format of the other `par_` files is unchanged.
 
+## Install on Windows
+
+Run `linrad-2026-setup.exe`. It installs for the current user, without administrator rights. The program is not signed, so Windows may show a warning. Uninstalling keeps your settings and recordings.
+
+You can also copy the program folder anywhere you can write to. `help.lir` and `errors.lir` must stay next to the program.
+
+Linrad starts without extra files. Soundcards through the normal Windows driver, network receivers and recordings need none. Other receivers need the DLL file of their driver, for example `rtlsdr.dll` for an RTL-SDR. Put it in the folder `dll` next to the program. The [Linrad DLL package](http://sm5bsz.com/dll.htm) has most of them and works as it is, and an installed SDRplay API is found by itself.
+
+Recordings are saved in the folder `recordings` next to the settings, not in `C:\linrad_data` or `/home/linrad_data` as in the original.
+
 ## Build
 
 On Linux, with gcc, make, nasm and the X11 and Xext development files:
@@ -83,7 +93,7 @@ For Windows, cross-compiled on Linux with gcc-mingw-w64 and nasm:
 
     make windows
 
-Copy the folder `build/windows` to the Windows computer. `help.lir` and `errors.lir` must stay next to the program. The Windows program also needs the [Linrad DLL package](http://sm5bsz.com/dll.htm).
+The program is in `build/windows`. `make installer` also makes a setup program, `build/linrad-2026-setup.exe`. It needs NSIS.
 
 ## Status
 

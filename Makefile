@@ -3,6 +3,7 @@
 #   make            show this help
 #   make linux      64 bit program for Linux    -> build/linux/
 #   make windows    64 bit program for Windows  -> build/windows/
+#   make installer  setup program for Windows (needs NSIS)
 #   make clean      remove build/
 #
 # The source is sorted into folders under src/. The original Linrad
@@ -16,7 +17,7 @@ PACKAGE     = src/data/help.lir src/data/errors.lir README.md LICENSE \
               licenses/LICENSE-DejaVu.txt licenses/THIRD-PARTY-NOTICES.md
 
 help:
-	@sed -n '3,6s/^#//p' Makefile
+	@sed -n '3,7s/^#//p' Makefile
 
 define collect
 	@mkdir -p $(1)
@@ -40,7 +41,11 @@ windows:
 	@cp -p --remove-destination $(WINDOWS_OBJ)/linrad64.exe $(PACKAGE) build/windows/
 	@echo "Ready: build/windows/linrad64.exe"
 
+installer: windows
+	cd installer && makensis -V2 linrad-2026.nsi
+	@echo "Ready: build/linrad-2026-setup.exe"
+
 clean:
 	rm -rf build
 
-.PHONY: help linux windows clean
+.PHONY: help linux windows installer clean

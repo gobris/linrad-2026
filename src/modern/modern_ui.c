@@ -42,6 +42,8 @@
 #include "wscreen.h"
 #endif
 #if(OSNUM == OSNUM_LINUX)
+#include <sys/types.h>
+#include <sys/stat.h>
 #include "lscreen.h"
 #include "xdef.h"
 #endif
@@ -62,6 +64,16 @@ int modern_color_now=7;
 int modern_first_run=FALSE;
 
 // ********************  settings file  ****************************
+
+// The folder for recordings is made when it is needed.
+void modern_make_folder(const char *name)
+{
+#if(OSNUM == OSNUM_WINDOWS)
+CreateDirectoryA(name,NULL);
+#else
+if(mkdir(name,0755) != 0)return;
+#endif
+}
 
 // Used instead of questions in the terminal when par_userint is missing.
 void modern_default_userint(void)

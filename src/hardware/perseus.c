@@ -470,7 +470,7 @@ char s[80];
 sprintf(perseus_dllname,"%sperseususb.dll",DLLDIR);
 if(h_pers == NULL)
   {
-  h_pers = LoadLibraryEx(perseus_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+  h_pers = modern_load_dll(perseus_dllname);
   if(h_pers == NULL)
     {
     clear_screen();

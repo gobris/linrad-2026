@@ -123,6 +123,12 @@ if(info == 0)
     sprintf(s,"Call to LoadLibrary returned error code 0x%lx",winerr);
     }
   lir_text(5,line,s);
+  line+=2;
+  lir_text(5,line,"Linrad looks for this file in the folder dll next to linrad64.exe");
+  line++;
+  lir_text(5,line,"and in C:\\linrad\\dll. It comes with the driver of your receiver");
+  line++;
+  lir_text(5,line,"or with the Linrad DLL package: http://sm5bsz.com/dll.htm");
 #endif
   }
 else
@@ -226,7 +232,7 @@ int info;
 if(ftdi_library_flag)return 0;
 info=0;
 sprintf(ftdi_dllname,"%slibftdi.dll",DLLDIR);
-ftdi_libhandle=LoadLibraryEx(ftdi_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+ftdi_libhandle=modern_load_dll(ftdi_dllname);
 if(ftdi_libhandle == NULL)goto ftdi_load_error;
 info=1;
 ftdi_write_data=(p_ftdi_write_data)(void*)GetProcAddress(ftdi_libhandle, 
@@ -299,8 +305,7 @@ int info;
 if(libusb0_library_flag)return TRUE;
 info=0;
 sprintf(libusb0_dllname,"%slibusb0.dll",DLLDIR);
-libusb0_libhandle=LoadLibraryEx(libusb0_dllname, NULL, 
-                                                 LOAD_WITH_ALTERED_SEARCH_PATH);
+libusb0_libhandle=modern_load_dll(libusb0_dllname);
 if(!libusb0_libhandle)goto libusb0_load_error;
 info=1;
 usb_strerror=(p_usb_strerror)(void*)GetProcAddress(libusb0_libhandle, "usb_strerror");
@@ -343,8 +348,7 @@ int info;
 if(libusb1_library_flag)return TRUE;
 info=0;
 sprintf(libusb1_dllname,"%slibusb-1.0.dll",DLLDIR);
-libusb1_libhandle=LoadLibraryEx(libusb1_dllname, NULL, 
-                                              LOAD_WITH_ALTERED_SEARCH_PATH);
+libusb1_libhandle=modern_load_dll(libusb1_dllname);
 if(!libusb1_libhandle)goto libusb1_load_error;
 info=1;
 libusb_init=(p_libusb_init)(void*)GetProcAddress(libusb1_libhandle, "libusb_init");

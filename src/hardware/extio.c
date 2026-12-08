@@ -593,8 +593,14 @@ lineno=0;
 lir_text(10,1,"Seaching libraries for ExtIO files");
 lir_refresh_screen();
 charnum=0;
-while(i < 2)
+while(i < 3)
   {
+  if(i == 2)
+    {
+    charnum=GetCurrentDirectory(BUFFER_SIZE-20, dirnam);
+    sprintf(&dirnam[charnum],"\\dll");
+    charnum+=4;
+    }
   if(i == 0) 
     {
     charnum=GetCurrentDirectory(BUFFER_SIZE, dirnam);
@@ -701,7 +707,7 @@ lir_text(3,3,"LOADING ExtIO LIBRARY");
 lir_refresh_screen();
 get_library_filename(&s[0]);
 if(ui.use_extio==0)return 1;
-extio_handle=LoadLibraryEx(s, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+extio_handle=modern_load_dll(s);
 if(extio_handle == NULL)return 2;
 OpenHW = (pOpenHW)(void*)GetProcAddress(extio_handle, "OpenHW");
 if(!OpenHW)

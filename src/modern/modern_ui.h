@@ -47,6 +47,7 @@ extern volatile int modern_help_query;
 extern int modern_help_no;
 
 void modern_load(void);
+void modern_make_folder(const char *name);
 void modern_palette_6bit(void);
 void modern_palette_8bit(int rgb_order);
 unsigned char modern_waterfall_color(float level);

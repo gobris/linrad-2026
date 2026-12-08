@@ -208,7 +208,7 @@ char pcie_dllname[80];
 int info;
 info=0;
 sprintf(pcie_dllname,"%sWD-Dask.dll",DLLDIR);
-pcie_libhandle=LoadLibraryEx(pcie_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+pcie_libhandle=modern_load_dll(pcie_dllname);
 if(pcie_libhandle == NULL)goto load_error; 
 info=1;
 WD_Register_Card=(pRegister_Card)(void*)GetProcAddress(pcie_libhandle, "WD_Register_Card");

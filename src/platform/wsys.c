@@ -492,12 +492,79 @@ lir_set_event(EVENT_KILL_ALL);
 while(!kill_all_flag)lir_sleep(10000);
 }
 
+// Load a driver library. Look in the folder dll next to the program, next to
+// the program, in the folder of the original Linrad DLL package, where
+// SDRplay installs its API and finally where Windows looks by default.
+static HMODULE load_dll_from(const WCHAR *dir, const WCHAR *base,
+                                                           DWORD *first_error)
+{
+WCHAR path[MAX_PATH+100];
+HMODULE h;
+DWORD err;
+if(wcslen(dir)+wcslen(base) > MAX_PATH)return NULL;
+wcscpy(path,dir);
+wcscat(path,base);
+h=LoadLibraryExW(path,NULL,
+               dir[0] == 0 ? 0 : LOAD_WITH_ALTERED_SEARCH_PATH);
+if(h == NULL)
+  {
+  err=GetLastError();
+  if(err != ERROR_MOD_NOT_FOUND && err != ERROR_PATH_NOT_FOUND &&
+                              *first_error == ERROR_MOD_NOT_FOUND)*first_error=err;
+  }
+return h;
+}
+
+void *modern_load_dll(const char *name)
+{
+WCHAR exe[MAX_PATH+2], dir[MAX_PATH+10], base[MAX_PATH+2], full[MAX_PATH+2];
+HMODULE h;
+DWORD err, n;
+UINT old_mode;
+int i;
+const char *s;
+err=ERROR_MOD_NOT_FOUND;
+s=strrchr(name,'\\');
+s=s == NULL ? name : s+1;
+if(MultiByteToWideChar(CP_ACP,0,s,-1,base,MAX_PATH) == 0)return NULL;
+n=GetModuleFileNameW(NULL,exe,MAX_PATH);
+if(n >= MAX_PATH)n=0;
+i=(int)n;
+while(i > 0 && exe[i-1] != L'\\')i--;
+exe[i]=0;
+// Do not show a message box for a file that does not fit.
+old_mode=SetErrorMode(SEM_FAILCRITICALERRORS);
+h=NULL;
+if(i > 0)
+  {
+  wcscpy(dir,exe);
+  wcscat(dir,L"dll\\");
+  h=load_dll_from(dir,base,&err);
+  if(h == NULL)h=load_dll_from(exe,base,&err);
+  }
+if(h == NULL && MultiByteToWideChar(CP_ACP,0,name,-1,dir,MAX_PATH) != 0)
+  {
+  n=GetFullPathNameW(dir,MAX_PATH,full,NULL);
+  if(n > 0 && n < MAX_PATH)h=load_dll_from(full,L"",&err);
+  }
+#if IA64 == 1
+if(h == NULL)h=load_dll_from(L"C:\\Program Files\\SDRplay\\API\\x64\\",base,&err);
+#else
+if(h == NULL)h=load_dll_from(L"C:\\Program Files\\SDRplay\\API\\x86\\",base,&err);
+#endif
+if(h == NULL)h=load_dll_from(L"",base,&err);
+SetErrorMode(old_mode);
+if(h == NULL)SetLastError(err);
+return (void*)h;
+}
+
 char lir_inb(int port)
 {
 if(wse.parport==USB2LPT16_PORT_NUMBER)
   {
   return in_USB2LPT((port-wse.parport));
   }
+if(!parport_installed)return 0;
 return (inp32)(port);
 }
 
@@ -509,7 +576,7 @@ if(wse.parport==USB2LPT16_PORT_NUMBER)
   }
 else
   {
-  (oup32)(port,bytedat);
+  if(parport_installed)(oup32)(port,bytedat);
   }
 }
 

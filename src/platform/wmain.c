@@ -211,41 +211,29 @@ if(GetWindowRect(GetDesktopWindow(), &desktop_screen) == 0)
 // ****************************************************************
 // Try to install inpout32.dll to try to get access to the
 // parallel port for hardware control.
-SetDllDirectory(DLLDIR);
+// This is only needed for hardware on the parallel port. Linrad works
+// without it.
+parport_installed=FALSE;
 #if IA64 == 0
 sprintf(inpout32_dllname,"%sinpout32.dll",DLLDIR);
 #else
 sprintf(inpout32_dllname,"%sinpout64.dll",DLLDIR);
 #endif
-h_inpout=LoadLibraryEx(inpout32_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
-if(h_inpout == NULL)
+IsInpOutDriverOpen=NULL;
+h_inpout=modern_load_dll(inpout32_dllname);
+if(h_inpout != NULL)
   {
-  printf("\nCould not find %s",inpout32_dllname);
-  goto inp32_install;
-  }
-else
-  {
-  parport_installed=TRUE;
-// get the addresses of the functions
-  inp32 = (inpfuncPtr) (void*)GetProcAddress(h_inpout, "Inp32");
-  if(inp32 == NULL)
-    {
-inp32_error:;
-    printf("\n%s was loaded but the functions expected in it were not found.",
-                                                        inpout32_dllname);
-    printf("\nReplace the %s file.",inpout32_dllname);
-inp32_install:;
-    printf("\nRun the latest dll installer");
-    printf("\nhttp://sm5bsz.com/dll.htm");
-    goto error_exit;
-    }
-  oup32 = (oupfuncPtr) (void*)GetProcAddress(h_inpout, "Out32");
-  if (oup32 == NULL)goto inp32_error;;
-  if(dll_version >= 5)
-    {
-    IsInpOutDriverOpen = (inp32query)(void*)GetProcAddress(
+  inp32=(inpfuncPtr)(void*)GetProcAddress(h_inpout, "Inp32");
+  oup32=(oupfuncPtr)(void*)GetProcAddress(h_inpout, "Out32");
+  IsInpOutDriverOpen=(inp32query)(void*)GetProcAddress(
                                             h_inpout, "IsInpOutDriverOpen");
-    if (IsInpOutDriverOpen == NULL)goto inp32_error;
+  if(inp32 != NULL && oup32 != NULL)
+    {
+    parport_installed=TRUE;
+    }
+  else
+    {
+    FreeLibrary(h_inpout);
     }
   }
 wndclass.cbSize        = sizeof (wndclass);

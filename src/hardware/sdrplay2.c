@@ -397,7 +397,7 @@ load_sdrplay2_library(void)
   if(sdrplay2_library_flag)return;
   info=0;
   sprintf(sdrplay2_dllname,"%smir_sdr_api",DLLDIR);
-  sdrplay2_libhandle=LoadLibraryEx(sdrplay2_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+  sdrplay2_libhandle=modern_load_dll(sdrplay2_dllname);
   if(!sdrplay2_libhandle) goto sdrplay2_load_error;
   info=1;
 

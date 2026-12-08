@@ -419,8 +419,7 @@ int info;
 if(airspy_library_flag)return;
 info=0;
 sprintf(airspy_dllname,"%sairspy.dll",DLLDIR);
-airspy_libhandle=LoadLibraryEx(airspy_dllname, NULL, 
-                                                LOAD_WITH_ALTERED_SEARCH_PATH);
+airspy_libhandle=modern_load_dll(airspy_dllname);
 if(!airspy_libhandle)goto airspy_load_error;
 info=1;
 airspy_open=(p_airspy_open)(void*)GetProcAddress(airspy_libhandle, "airspy_open");

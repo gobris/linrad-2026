@@ -126,8 +126,7 @@ G31DDC_DEVICE_INFO *excalibur_device_list;
 char s[120];
 int i, j, count;
 sprintf(excalibur_dllname,"%sG31DDCAPI.dll",DLLDIR);
-h_excalibur_api=LoadLibraryEx(excalibur_dllname, NULL, 
-                                                LOAD_WITH_ALTERED_SEARCH_PATH);
+h_excalibur_api=modern_load_dll(excalibur_dllname);
 if(h_excalibur_api==NULL)
   {
   sprintf(s,"Could not load %s",excalibur_dllname);
@@ -194,8 +193,7 @@ if(i==0)
   return;
   }
 sprintf(excalibur_dllname,"%sG31DDCAPI.dll",DLLDIR);
-h_excalibur_api=LoadLibraryEx(excalibur_dllname, NULL, 
-                                                LOAD_WITH_ALTERED_SEARCH_PATH);
+h_excalibur_api=modern_load_dll(excalibur_dllname);
 if(h_excalibur_api==NULL)
   {
   sprintf(s,"%s%s",unable_to_load, excalibur_dllname);
@@ -538,7 +536,7 @@ char s[120];
 sdr14_Open_Ex p_sdr14_OpenEx;
 char sdr14_dllname[80];
 sprintf(sdr14_dllname,"%sftd2xx.dll",DLLDIR);
-h_sdr14=LoadLibraryEx(sdr14_dllname, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+h_sdr14=modern_load_dll(sdr14_dllname);
 if (h_sdr14 == NULL)
   {
   sprintf(s,"Failed to load %s",sdr14_dllname);
