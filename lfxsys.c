@@ -40,6 +40,7 @@
 #include "thrdef.h"
 #include "uidef.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "xdef.h"
 #include "keyboard_def.h"
 #include "vernr.h"
@@ -876,6 +877,8 @@ if(screen_width < 640 || screen_height < 480)
   lirerr(1242);
   return;
   }
+modern_load();
+modern_palette_6bit();
 for(i=0; i<256;i++)
   {
   gl_setpalettecolor(i, svga_palette[3*i+2],
@@ -1837,6 +1840,8 @@ if(screen_width < 640 || screen_height < 480)
   lirerr(1242);
   return;
   }
+modern_load();
+modern_palette_6bit();
 switch (color_depth)
   {
   case 32:
@@ -1849,6 +1854,7 @@ switch (color_depth)
     svga_palette[i]=(unsigned char)(svga_palette[i]<<2);
     if(svga_palette[i] != 0) svga_palette[i]|=3;
     }
+  modern_palette_8bit(FALSE);
   break;
   
   case 16:

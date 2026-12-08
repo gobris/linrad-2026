@@ -26,7 +26,7 @@
 #include "osnum.h"
 #include "globdef.h"
 #include "screendef.h"
-#define MAX_SVGA_PALETTE 60
+#include "modern_ui.h"
 
 /*
 // Black and white palette for (publishing)
@@ -124,3 +124,5 @@ unsigned char svga_palette[]={
 0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0};
+
+#include "modern_ui.c"

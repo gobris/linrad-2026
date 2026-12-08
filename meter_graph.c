@@ -540,7 +540,8 @@ void init_meter_graph(void)
 if (read_modepar_file(GRAPHTYPE_MG) == 0)
   {
 mg_default:;  
-  mg.xright=screen_width-1;
+// Leave room for the coherent graph to the right.
+  mg.xright=screen_width-12*text_width;
   mg.xleft=mg.xright-14*text_width;
   mg.ytop=wg.ybottom+1;
   mg.ybottom=mg.ytop+22*text_height;

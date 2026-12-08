@@ -25,6 +25,7 @@
 #include "globdef.h"
 #include "uidef.h"
 #include "screendef.h"
+#include "modern_ui.h"
 
 // *************************************************************
 // *************************************************************
@@ -10042,10 +10043,7 @@ if (! fonts_by_GDI)
 #else
   {
 #endif
-  int k=font_w*font_h*256;
-  int i;
-  for (i = 0; i<k; i++)
-    if(vga_font[i]!=0)vga_font[i]=color;
+  modern_textcolor(color);
   }
 }
 
@@ -10092,6 +10090,11 @@ fonts_by_GDI = false;
 // Fonts are bitmaps. gl_write(x,y,"Z"); is equivalent to this:
 // gl_putbox(x,y,fw,fh,&vga_font['Z'*fw*fh]);
 vga_font=chk_free(vga_font);
+if(modern_expand_font())
+  {
+  if(lir_errcod != 0)return;
+  goto set_text_size;
+  }
 scale=1;
 dp=NULL;
 fw=0;
@@ -10197,6 +10200,7 @@ if(scale >1)
       }  
     }
   }
+set_text_size:;
 text_width=font_w+font_xsep;
 text_height=font_h+font_ysep;  
 screen_last_line=(screen_height-1)/text_height-1;

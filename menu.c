@@ -46,6 +46,7 @@ extern int test_cuda(void);
 #include "fft1def.h"
 #include "fft2def.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "powtdef.h"
 #include "vernr.h"
 #include "sigdef.h"
@@ -1228,7 +1229,7 @@ for(i=0; i<no; i++)
     }
   lir_text(1,3+i, s);
   }
-lir_text(1,5+no,"Use left mouse button to select line");  
+lir_text(1,5+no,"Click a line to change it. F1=Help for the line under the mouse. Enter=CONTINUE");  
 lir_text(1,3+no,"CONTINUE");  
 settextcolor(15);
 show_mouse();
@@ -2517,6 +2518,10 @@ restore_uiparm();
 clear_screen();
 settextcolor(12);
 display_rx_input_source(ss);
+button_color=7;
+line=modern_main_menu(ss);
+if(line != 0)goto menu_shown;
+settextcolor(12);
 #if IA64 == 0
 sprintf(s," 32bit");
 #else
@@ -2610,6 +2615,8 @@ if(ui.operator_skil != OPERATOR_SKIL_NEWCOMER)
 line++;
 lir_text(1, line, "U=A/D and D/A set up for RX");
 line++;
+lir_text(1, line, "Y=Appearance (colours, fonts)");
+line++;
 if(ui.operator_skil == OPERATOR_SKIL_EXPERT)
   {
   lir_text(1, line, "V=TX mode set up");
@@ -2642,6 +2649,7 @@ lir_text(1, line, "ESC=Quit program");
 settextcolor(14);
 lir_text(1, line, "F1 or !=Show keyboard commands (HELP)");
 line++;
+menu_shown:;
 if(kill_all_flag)goto menu_x;
 message_line=line+1;
 if(uiparm_change_flag==TRUE)
@@ -2707,7 +2715,7 @@ else
     }
   else
     {
-    to_upper_await_keyboard();
+    modern_menu_wait();
     if(lir_inkey==X_ESC_SYM)
       {
       kill_all();
@@ -2865,6 +2873,11 @@ switch ( lir_inkey )
     }
   break;
     
+  case 'Y':
+  modern_appearance_menu();
+  if(kill_all_flag)goto menu_x;
+  goto menu_loop;
+
   case F7_KEY:
   if(ui.operator_skil != OPERATOR_SKIL_NEWCOMER)
     {
@@ -2872,7 +2885,7 @@ switch ( lir_inkey )
     int jj=0;
     int kk=0;
     unsigned char ii;
-    for(ii=1; ii<MAX_SVGA_PALETTE; ii++)
+    for(ii=1; ii<60; ii++)
       {
       settextcolor(ii);
       sprintf(s,"%d MMMM",ii);

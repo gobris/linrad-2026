@@ -33,6 +33,7 @@
 #include "fft2def.h"
 #include "fft3def.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "sigdef.h"
 #include "seldef.h"
 #include "blnkdef.h"
@@ -707,6 +708,23 @@ text_height = point.y + 1;
 screen_last_line = (screen_height - 1) / text_height - 1;
 screen_last_xpixel = screen_width - 1;
 screen_last_col = screen_width / text_width - 1;
+}
+
+// Let the memory bitmap use the colours that are in svga_palette now.
+void modern_win_set_palette(void)
+{
+RGBQUAD q[255];
+int i;
+for(i=0; i<255; i++)
+  {
+  q[i].rgbRed=svga_palette[3*i];
+  q[i].rgbGreen=svga_palette[3*i+1];
+  q[i].rgbBlue=svga_palette[3*i+2];
+  q[i].rgbReserved=0;
+  }
+EnterCriticalSection(&screen_update_mutex);
+SetDIBColorTable(memory_hdc, 0, 255, q);
+LeaveCriticalSection(&screen_update_mutex);
 }
 
 void win_selectfont(void)

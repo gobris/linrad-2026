@@ -35,6 +35,7 @@
 #include "seldef.h"
 #include "graphcal.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "sigdef.h"
 #include "thrdef.h"
 #include "options.h"
@@ -1089,6 +1090,23 @@ old_y=fft1_spectrum[xpix];
 if(new_y < 0)new_y=0;
 new_y=wg.ybottom-1-new_y;
 if(new_y < wg.yborder+1)new_y=wg.yborder+1;
+if(modern.spectrum != MODERN_SPECTRUM_DOTS && fft1_correlation_flag == 0)
+  {
+  sw=-1;
+  if( (ui.network_flag&NET_RX_OUTPUT) != 0)
+    {
+    for(i=0; i<MAX_FREQLIST; i++)
+                      if(xpix == netfreq_curx[i])sw=MIX1_NETCUR_COLOR;
+    }
+  for(i=1; i<MAX_MIX1 && i<genparm[MIX1_NO_OF_CHANNELS]; i++)
+                      if(xpix == mix1_curx[i])sw=MIX1_SUBCUR_COLOR;
+  if(xpix == mix1_curx[0])sw=MIX1_MAINCUR_COLOR;
+  modern_wg_column(xpix, new_y, abs(old_y),
+       spk_color == 15 ? MODERN_TRACE_COLOR : spk_color, sw, wg_refresh_flag);
+  if(spk_color != 15)new_y=-new_y;
+  fft1_spectrum[xpix]=new_y;
+  return;
+  }
 if(wg_refresh_flag)
   {
   sw=1;
@@ -1282,6 +1300,7 @@ for(num=0; num<genparm[MIX1_NO_OF_CHANNELS]; num++)
         {
         lir_setpixel(xpos,i, wg_background[i]);
         }
+      fft1_spectrum[xpos]=wg.ybottom-1;
       }
     mix1_curx[num]=new_mix1_curx[num];
     }
@@ -1305,6 +1324,7 @@ if( (ui.network_flag&NET_RX_OUTPUT) != 0)
           {
           lir_setpixel(xpos,i, wg_background[i]);
           }
+        fft1_spectrum[xpos]=wg.ybottom-1;
         }
       netfreq_curx[num]=new_netfreq_curx[num];
       }
@@ -1951,13 +1971,13 @@ if( ix1 < 0 ||
 hide_mouse(ix1-1,ix2+1,iy1-1,iy2+1);
 lir_fillbox(ix1-1,iy1-1,ix2-ix1+2,iy2-iy1+2,0);
 if(kill_all_flag) return;
-lir_hline(ix1,iy1,ix2,button_color);
+lir_hline(ix1,iy1,ix2,modern_frame_color(button_color));
 if(kill_all_flag) return;
-lir_hline(ix1,iy2,ix2,button_color);
+lir_hline(ix1,iy2,ix2,modern_frame_color(button_color));
 if(kill_all_flag) return;
-lir_line(ix1,iy1,ix1,iy2,button_color);
+lir_line(ix1,iy1,ix1,iy2,modern_frame_color(button_color));
 if(kill_all_flag) return;
-lir_line(ix2,iy1,ix2,iy2,button_color);
+lir_line(ix2,iy1,ix2,iy2,modern_frame_color(button_color));
 if(kill_all_flag) return;
 lir_pixwrite(ix1+text_width/2-1,iy1+2,s);
 }

@@ -1605,7 +1605,7 @@ void wg_default(void)
 wg.check=WG_VERNR;
 wg.yrange=32768;
 wg.yzero=1;
-wg.waterfall_db_gain=.25;
+wg.waterfall_db_gain=.6F;
 wg.waterfall_db_zero=20;
 wg.spek_avgnum=1+(int)(0.2/fft1_blocktime);  
 if(wg.spek_avgnum > 800)wg.spek_avgnum=800;
@@ -1663,8 +1663,8 @@ if(wg.first_xpoint<0)lirerr(314);
 void wg_default_y(void)
 {
 wg.ytop=0;
-wg.yborder=(int)(0.2F*(float)screen_height);
-wg.ybottom=(int)(0.35F*(float)screen_height);
+wg.yborder=(int)(0.25F*(float)screen_height);
+wg.ybottom=(int)(0.42F*(float)screen_height);
 }
 
 

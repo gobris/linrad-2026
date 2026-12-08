@@ -103,7 +103,8 @@ extern unsigned int sd[MAX_SC];
 #define TXTEST_WIDE_AVERAGE_COLOR 12
 
 #define NO_SG_MODES 4
-#define MAX_SVGA_PALETTE 60
+// Colours 60 to 254 are set in modern_ui.c
+#define MAX_SVGA_PALETTE 255
 
 
 // Note that these definitions give the order by which data is 

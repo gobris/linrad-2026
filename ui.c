@@ -26,6 +26,7 @@
 #include <ctype.h>
 #include "uidef.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "vernr.h"
 #include "sigdef.h"
 #include "fft1def.h"
@@ -1675,13 +1676,13 @@ if( ix1 < 0 ||
   {
   return;
   }
-lir_hline(ix1,iy1,ix2,button_color);
+lir_hline(ix1,iy1,ix2,modern_frame_color(button_color));
 if(kill_all_flag) return;
-lir_hline(ix1,iy2,ix2,button_color);
+lir_hline(ix1,iy2,ix2,modern_frame_color(button_color));
 if(kill_all_flag) return;
-lir_line(ix1,iy1,ix1,iy2,button_color);
+lir_line(ix1,iy1,ix1,iy2,modern_frame_color(button_color));
 if(kill_all_flag) return;
-lir_line(ix2,iy1,ix2,iy2,button_color);
+lir_line(ix2,iy1,ix2,iy2,modern_frame_color(button_color));
 if(kill_all_flag) return;
 lir_pixwrite(ix1+3,iy1+2,s);
 }
@@ -2145,13 +2146,13 @@ butt[m].x2=x+text_width/2+2;
 butt[m].y1=y-text_height/2-1;
 lir_pixwrite(butt[m].x1+3,butt[m].y1+2,s);
 butt[m].y2=y+text_height/2;
-lir_hline(butt[m].x1,butt[m].y1,butt[m].x2,7);
+lir_hline(butt[m].x1,butt[m].y1,butt[m].x2,modern_frame_color(7));
 if(kill_all_flag) return;
-lir_hline(butt[m].x1,butt[m].y2,butt[m].x2,7);
+lir_hline(butt[m].x1,butt[m].y2,butt[m].x2,modern_frame_color(7));
 if(kill_all_flag) return;
-lir_line(butt[m].x1,butt[m].y1,butt[m].x1,butt[m].y2,7);
+lir_line(butt[m].x1,butt[m].y1,butt[m].x1,butt[m].y2,modern_frame_color(7));
 if(kill_all_flag) return;
-lir_line(butt[m].x2,butt[m].y1,butt[m].x2,butt[m].y2,7);
+lir_line(butt[m].x2,butt[m].y1,butt[m].x2,butt[m].y2,modern_frame_color(7));
 }  
 
 void set_graph_minwidth(WG_PARMS *a)
@@ -2346,6 +2347,7 @@ if(xg_flag)avoid_graph_collision(a,(void*)(&xg));
 
 void graph_borders(WG_PARMS *a,unsigned char color)
 {
+color=modern_frame_color(color);
 lir_hline(a[0].xleft,a[0].ytop,a[0].xright,color);
 if(kill_all_flag) return;
 lir_hline(a[0].xleft,a[0].ybottom,a[0].xright,color);
@@ -2357,6 +2359,7 @@ lir_line(a[0].xright,a[0].ytop,a[0].xright,a[0].ybottom,color);
 
 void dual_graph_borders(WG_PARMS *a, unsigned char color)
 {
+color=modern_frame_color(color);
 graph_borders(a,color);
 if(kill_all_flag) return;
 lir_hline(a[0].xleft, a[0].yborder, a[0].xright, color);

@@ -269,7 +269,7 @@ PA=Makefile pa.c globdef.h uidef.h padef.h thrdef.h sigdef.h \
 	fft1def.h keyboard_def.h screendef.h txdef.h options.h bufbars.h \
 	wscreen.h lscreen.h osnum.h
 PAVAR=Makefile pavar.c padef.h
-PALETTE=Makefile palette.c globdef.h screendef.h osnum.h
+PALETTE=Makefile palette.c modern_ui.c modern_ui.h modern_fonts.h globdef.h screendef.h osnum.h
 PCIE9842=Makefile pcie9842.c timing_setup.c input_speed.c globdef.h uidef.h options.h \
 	bufbars.h screendef.h thrdef.h vernr.h sdrdef.h usbdefs.h \
 	fft1def.h osnum.h

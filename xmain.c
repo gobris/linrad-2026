@@ -71,6 +71,7 @@
 #include "thrdef.h"
 #include "uidef.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "vernr.h"
 #include "options.h"
 #include "keyboard_def.h"
@@ -466,6 +467,8 @@ if (xdis == NULL)
   return(10);
   }
 ui_setup();
+modern_load();
+modern_palette_6bit();
 #if HAVE_SHM == 1
 // test if the X11 server supports MIT-SHM
 if(screen_type == SCREEN_TYPE_X11_SHM)
@@ -558,6 +561,7 @@ switch (color_depth)
     svga_palette[i]=(unsigned char)(svga_palette[i]<<2);
     if(svga_palette[i] != 0) svga_palette[i]|=3;
     }
+  modern_palette_8bit(FALSE);
   break;
   
   case 16:

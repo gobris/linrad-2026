@@ -33,6 +33,7 @@
 #include "thrdef.h"
 #include "wdef.h"
 #include "screendef.h"
+#include "modern_ui.h"
 #include "vernr.h"
 #include "options.h"
 #include "keyboard_def.h"
@@ -96,6 +97,17 @@ LOGFONT logfont;
 UNUSED(hPrevInstance)
 #endif
 LONG old;
+// Draw with real pixels. Windows would otherwise enlarge the window
+// as a blurred picture when display scaling is above 100%.
+HMODULE h_user32;
+BOOL (WINAPI *set_dpi_aware)(void);
+h_user32=GetModuleHandle("user32.dll");
+if(h_user32 != NULL)
+  {
+  set_dpi_aware=(BOOL (WINAPI*)(void))(void*)GetProcAddress(
+                                          h_user32,"SetProcessDPIAware");
+  if(set_dpi_aware != NULL)set_dpi_aware();
+  }
 allow_quit_flag=FALSE;
 m_pBits=NULL;
 if(DUMPFILE)
@@ -301,13 +313,15 @@ rxad_mme_open_flag2=0;
 txad_mme_open_flag=0;
 // *****************************************************************
 // Set the variables Linrad uses to access the screen.
-if (ui.font_scale == 0)
+modern_load();
+if (ui.font_scale == 0 && modern_font_number() < 0)
   win_init_font_GDI(&logfont, false);
 else
   init_font(ui.font_scale);
 if(lir_errcod != 0)goto wmain_error;
 // ******************************************************************
 // Rearrange the palette. It was designed for svgalib under Linux
+modern_palette_6bit();
 for(i=0;i<3*256;i++)
   {
   svga_palette[i]<<=2;
@@ -318,6 +332,7 @@ for(i=0;i<3*256;i+=3)
   svga_palette[i]=svga_palette[i+2];
   svga_palette[i+2]=j;
   }
+modern_palette_8bit(TRUE);
 // ***************************************************************
 // Create a BITMAP in our own memory space. The SetPixel function
 // of WinAPI os hopelessly slow.

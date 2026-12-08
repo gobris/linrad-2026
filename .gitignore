@@ -1,1 +1,21 @@
 claude/
+
+# Build output
+Makefile
+xlinrad*
+linrad*.exe
+*.o
+*.o[lmwxyz]
+ft245.c
+linrad.lst
+config.log
+config.status
+
+# Linrad settings of the user
+par_*
+adwav
+adfile
+dmp*
+libfind1
+libfind2
+x.x

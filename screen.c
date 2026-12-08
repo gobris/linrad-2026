@@ -47,6 +47,8 @@
 #include "hwaredef.h"
 #include "txdef.h"
 #include "options.h"
+#include "graphcal.h"
+#include "modern_ui.h"
 
 // In case there is a users_extra.c present we insert it here.
 #if (USERS_EXTRA_PRESENT == 1)
@@ -95,7 +97,7 @@ char s[80];
 int i, j, k, kk, m, n, nn;
 int xp, yp;
 int color;
-float t1, t2;
+float t1, t2, level;
 hide_mouse(rg_old_x1,rg_old_x2,rg_old_y1,rg_old_y2);
 if(rg_old_time != rg.time)
   {
@@ -132,7 +134,8 @@ for(i=0; i<radar_lines; i++)
     t2=(radar_average[m+1]-t1)/kk;
     for(k=0; k<kk;k++)
       {
-      color=rg_cfac*(log10(t1/radar_redraw_count)-rg_czer);
+      level=rg_cfac*(log10(t1/radar_redraw_count)-rg_czer);
+      color=level;
       t1+=t2;
       if(color<0)color=0;
       if(color >= MAX_COLOR_SCALE)color=MAX_COLOR_SCALE-1;
@@ -140,7 +143,7 @@ for(i=0; i<radar_lines; i++)
         {
         if(yp-n < rgbutt[RG_GAIN].y1)
           {
-          lir_setpixel(xp,yp-n,color_scale[color]);
+          lir_setpixel(xp,yp-n,modern_waterfall_color(level));
           }
         else
           {
@@ -148,12 +151,12 @@ for(i=0; i<radar_lines; i++)
             {
             if(yp-n < rgbutt[RG_ZERO].y1)
               {
-              lir_setpixel(xp,yp-n,color_scale[color]);
+              lir_setpixel(xp,yp-n,modern_waterfall_color(level));
               }
             else
             if(xp > rgbutt[RG_TIME].x2)
               {
-              lir_setpixel(xp,yp-n,color_scale[color]);
+              lir_setpixel(xp,yp-n,modern_waterfall_color(level));
               }
             
             }                
@@ -687,6 +690,12 @@ if(sw_onechan)
       if(new_y1 < 0)new_y1=0;
       new_y1=bg_y0-new_y1;
       if(new_y1 < ymax)new_y1=ymax;
+      if(modern.spectrum != MODERN_SPECTRUM_DOTS)
+        {
+        modern_bg_column(kk, new_y1, ymax, bg_y0);
+        fft3_spectrum[kk]=new_y1;
+        continue;
+        }
       if( new_y1 != old_y1)
         {
         color=bg_background[old_y1];
@@ -3167,6 +3176,7 @@ void redraw_wg_waterfall(void)
 {
 int k;
 int jw, color, i, ix, iy,iymax;
+float level;
 make_wg_waterf_cfac();
 iy=wg_waterf_y;
 iymax=wg_waterf_y+wg_waterf_lines-wg_waterf_yinc;
@@ -3180,7 +3190,8 @@ while(iy < iymax)
   ix=0;
   while(ix<wg_xpixels && i<screen_width)
     {
-    color=wg_waterf_cfac*(wg_waterf[jw+ix]-wg_waterf_czer);
+    level=wg_waterf_cfac*(wg_waterf[jw+ix]-wg_waterf_czer);
+    color=level;
     ix++;
     if(color<0)
       {
@@ -3190,7 +3201,7 @@ while(iy < iymax)
       {  
       if(color >= MAX_COLOR_SCALE)color=MAX_COLOR_SCALE-1;
       }
-    lir_setpixel(i,iy,color_scale[color]);
+    lir_setpixel(i,iy,modern_waterfall_color(level));
     i++;
     }
   iy++;
@@ -3232,6 +3243,7 @@ void redraw_bg_waterfall(void)
 {
 int k;
 int jw, color, i, ix, iy, iymax;
+float level;
 make_bg_waterf_cfac();
 iy=bg_waterf_y;
 iymax=bg_waterf_y+bg_waterf_lines-bg_waterf_yinc;
@@ -3245,7 +3257,8 @@ while(iy < iymax)
   ix=0;
   while(ix<bg_xpixels && i<screen_width)
     {
-    color=bg_waterf_cfac*(bg_waterf[jw+ix]-bg_waterf_czer);
+    level=bg_waterf_cfac*(bg_waterf[jw+ix]-bg_waterf_czer);
+    color=level;
     ix++;
     if(color<0)
       {
@@ -3255,7 +3268,7 @@ while(iy < iymax)
       {
       if(color >= MAX_COLOR_SCALE)color=MAX_COLOR_SCALE-1;
       }
-    lir_setpixel(i,iy,color_scale[color]);
+    lir_setpixel(i,iy,modern_waterfall_color(level));
     i++;
     }
   iy++;
@@ -3291,9 +3304,42 @@ while(bg_waterf_times[i].line < local_bg_yborder-2*text_height)
 show_bg_buttons(0);
 }
 
+// Number of waterfall lines before the zero point is set automatically.
+// Zero when it is already done, the user can then change it as usual.
+static int wg_autozero_lines=0;
+static int bg_autozero_lines=0;
+
+static void wg_autozero(void)
+{
+if(wg_autozero_lines == 0)return;
+wg_autozero_lines--;
+if(wg_autozero_lines != 0)return;
+if(modern_waterfall_zero(wg_waterf, wg_waterf_size, 0.01F,
+                         wg.waterfall_db_gain, &wg.waterfall_db_zero))
+  {
+  wg.waterfall_db_zero-=WATERFALL_SCALE_ZERO;
+  make_wg_waterf_cfac();
+  sc[SC_WG_WATERF_REDRAW]++;
+  }
+}
+
+static void bg_autozero(void)
+{
+if(bg_autozero_lines == 0)return;
+bg_autozero_lines--;
+if(bg_autozero_lines != 0)return;
+if(modern_waterfall_zero(bg_waterf, bg_waterf_size, 0.1F,
+                         bg.waterfall_gain, &bg.waterfall_zero))
+  {
+  make_bg_waterf_cfac();
+  sc[SC_BG_WATERF_REDRAW]++;
+  }
+}
+
 void wg_waterf_line(void)
 {
 int i,j,ix,color;
+float level;
 if(local_wg_waterf_ptr < 0)return;
 hide_mouse(wg_first_xpixel, wg_last_xpixel, wg_waterf_y, wg_waterf_y);
 // Write the current line of waterfall to the screen 
@@ -3302,7 +3348,8 @@ if(wg_waterfall_blank_points != 0)
   j=0;
   for(ix=0; ix<wg_xpixels; ix++)
     {
-    color=wg_waterf_cfac*(wg_waterf[local_wg_waterf_ptr+ix]-wg_waterf_czer);
+    level=wg_waterf_cfac*(wg_waterf[local_wg_waterf_ptr+ix]-wg_waterf_czer);
+    color=level;
     if(color >= MAX_COLOR_SCALE)
       { 
       j++;
@@ -3319,7 +3366,8 @@ if(wg_waterfall_blank_points != 0)
 i=wg_first_xpixel;
 for(ix=0; ix<wg_xpixels; ix++)
   {
-  color=wg_waterf_cfac*(wg_waterf[local_wg_waterf_ptr+ix]-wg_waterf_czer);
+  level=wg_waterf_cfac*(wg_waterf[local_wg_waterf_ptr+ix]-wg_waterf_czer);
+    color=level;
   if(color<0)
     {
     color=0;
@@ -3331,7 +3379,7 @@ for(ix=0; ix<wg_xpixels; ix++)
       color=MAX_COLOR_SCALE-1;
       }
     }
-  lir_setpixel(i,wg_waterf_y,color_scale[color]);
+  lir_setpixel(i,wg_waterf_y,modern_waterfall_color(level));
   i++;
   }
 wg_waterf_y--;
@@ -3380,6 +3428,7 @@ if(wg_waterf_y < wg_waterf_y1)
 void bg_waterf_line(void)
 {
 int i, j, ix, color;
+float level;
 hide_mouse(bg_first_xpixel, bg_last_xpixel, bg_waterf_y, bg_waterf_y);
 // Write the current line of waterfall to the screen 
 if(bg_waterfall_blank_points != 0)
@@ -3387,7 +3436,8 @@ if(bg_waterfall_blank_points != 0)
   j=0;
   for(ix=0; ix<bg_xpixels; ix++)
     {
-    color=bg_waterf_cfac*(bg_waterf[local_bg_waterf_ptr+ix]-bg_waterf_czer);
+    level=bg_waterf_cfac*(bg_waterf[local_bg_waterf_ptr+ix]-bg_waterf_czer);
+    color=level;
     if(color >= MAX_COLOR_SCALE)
       { 
       j++;
@@ -3404,7 +3454,8 @@ if(bg_waterfall_blank_points != 0)
 i=bg_first_xpixel;
 for(ix=0; ix<bg_xpixels; ix++)
   {
-  color=bg_waterf_cfac*(bg_waterf[local_bg_waterf_ptr+ix]-bg_waterf_czer);
+  level=bg_waterf_cfac*(bg_waterf[local_bg_waterf_ptr+ix]-bg_waterf_czer);
+    color=level;
   if(color<0)
     {
     color=0;
@@ -3416,7 +3467,7 @@ for(ix=0; ix<bg_xpixels; ix++)
       color=MAX_COLOR_SCALE-1;
       }
     }
-  lir_setpixel(i,bg_waterf_y,color_scale[color]);
+  lir_setpixel(i,bg_waterf_y,modern_waterfall_color(level));
   i++;
   }
 bg_waterf_y--;
@@ -3943,6 +3994,29 @@ if(truncate_flag != 0)
 s_meter_avg_filled_flag=FALSE;
 local_workload_counter=workload_counter;
 latest_expose_time = expose_time;
+if(ui.operator_skil != OPERATOR_SKIL_NEWCOMER &&
+   modern.theme != MODERN_THEME_CLASSIC && rx_mode < MODE_TXTEST)
+  {
+// Replace the repeated calibration warnings with one line.
+  lir_fillbox(wg_first_xpixel,wg_waterf_y1,wg_xpixels,wg_waterf_lines-1,0);
+  lir_hline(wg.xleft,wg.yborder,wg.xright,modern_frame_color(7));
+  lir_fillbox(bg_first_xpixel,bg_waterf_y1,bg_xpixels,bg_waterf_lines-1,0);
+  lir_hline(bg.xleft,bg.yborder,bg.xright,modern_frame_color(7));
+  s[0]=0;
+  if((fft1_calibrate_flag&CALIQ) == 0 && (ui.rx_input_mode&IQ_DATA) != 0)
+                                             strcat(s,"I/Q NOT CALIBRATED  ");
+  if((fft1_calibrate_flag&CALAMP) == 0)strcat(s,"FILTERS NOT CALIBRATED");
+  settextcolor(14);
+  lir_text(20,screen_last_line,s);
+  settextcolor(7);
+  }
+wg_autozero_lines=0;
+bg_autozero_lines=0;
+if(modern.autozero)
+  {
+  wg_autozero_lines=8;
+  bg_autozero_lines=4;
+  }
 restart:;
 thread_status_flag[THREAD_SCREEN]=THRFLAG_ACTIVE;
 while(thread_command_flag[THREAD_SCREEN]==THRFLAG_ACTIVE)
@@ -3969,6 +4043,7 @@ while(thread_command_flag[THREAD_SCREEN]==THRFLAG_ACTIVE)
     while(local_wg_waterf_ptr != wg_waterf_ptr)
       {
       wg_waterf_line();
+      wg_autozero();
       }
     if(kill_all_flag) goto screen_exit;
     if(genparm[ MAX_NO_OF_SPURS] != 0)update_spur_info();
@@ -3987,6 +4062,7 @@ while(thread_command_flag[THREAD_SCREEN]==THRFLAG_ACTIVE)
     while(local_bg_waterf_ptr != bg_waterf_ptr)
       {
       bg_waterf_line();
+      bg_autozero();
       }
     if(kill_all_flag) goto screen_exit;
     }

@@ -1,100 +1,71 @@
-# Linrad - SDR receiver
+# Linrad 2026
 
-Linrad is an SDR receiver with advanced features developed by Leif Åsbrink, SM5BSZ.
+An unofficial build of [Linrad](http://sm5bsz.com/linuxdsp/linrad.htm), the SDR receiver by Leif Åsbrink, SM5BSZ, with a readable, modern display. The signal processing is unchanged.
 
+![Receiver with the new display](docs/receiver.png)
 
-Linrad main page is at [http://sm5bsz.com/linuxdsp/linrad.htm](http://sm5bsz.com/linuxdsp/linrad.htm).<br/>
-Linrad source code is at [https://sourceforge.net/projects/linrad/](https://sourceforge.net/projects/linrad/).<br/>
-The [References](#References) section below has more information about Linrad.
+<details><summary>Main menu and the original display</summary>
 
+![Main menu](docs/menu.png)
 
-The version of Linrad in this repository includes support for the SDRplay RSP devices using SDRplay API version 3.X. The SDRplay models supported are:
-- RSP1
-- RSP1A
-- RSP2 (and RSP2pro)
-- RSPduo (including Dual Tuner, Master, and Slave modes)
-- RSPdx
+The same recording in the original Linrad:
 
+![Original display](docs/receiver-original.png)
 
-## How to build
+</details>
 
-### Linux
+Based on [fventuri/linrad](https://github.com/fventuri/linrad), 06.00pre rev 1099. The original README is in [README-UPSTREAM.md](README-UPSTREAM.md). Please report problems with this version here, not to the Linrad author.
 
-```
-git clone https://github.com/fventuri/linrad.git
-cd linrad
-./configure
-make xlinrad64
-```
+## What is different
 
-### Windows MinGW
+- Waterfall with 128 colours in five palettes, instead of 23 colours
+- Connected, filled spectrum curve instead of single dots
+- Anti-aliased text in four sizes
+- Grouped main menu that works with mouse or keyboard
+- Waterfall zero set once from the noise floor when reception starts
+- No blurred window on Windows with display scaling
 
-Install MinGW as per the instructions here: http://sm5bsz.com/linuxdsp/install/compile/wincompile.htm
+Press `Y` in the main menu to change the appearance. Each item can be set back to the classic look. The choices are stored in `par_appearance`; the format of the other `par_` files is unchanged.
 
-```
-git clone https://github.com/fventuri/linrad.git
-cd linrad
-cp Makefile.MinGW Makefile
-make linrad.exe    (32 bit version)
-make linrad64.exe    (64 bit version)
-```
+## Build
 
-### Windows MSYS2
+Linux (needs gcc, make, nasm and the X11 and Xext development files):
 
-Install MSYS2 as per the instructions here: https://www.msys2.org/
+    git clone https://github.com/gobris/linrad-2026.git
+    cd linrad-2026
+    ./configure
+    make xlinrad64
+    ./xlinrad64
 
-```
-git clone https://github.com/fventuri/linrad.git
-cd linrad
-cp Makefile.msys2.nodebug Makefile
-make linrad.exe                     (32 bit version)
-make linrad64.exe                   (64 bit version)
-```
+Windows, cross-compiled on Linux (needs gcc-mingw-w64 and nasm):
 
-To build an exacutable containing debugging symbols (for use with 'gdb' for instance), replace the last two commands above with:
+    cp Makefile.msys2.nodebug Makefile
+    make linrad64.exe
 
-```
-cp Makefile.msys2.debug Makefile
-make linrad.exe                     (32 bit version)
-make linrad64.exe                   (64 bit version)
-```
+Keep `help.lir` and `errors.lir` in the same folder as the program. The Windows program also needs the [Linrad DLL package](http://sm5bsz.com/dll.htm).
 
+## Status
 
-## How to run
+Tested with a synthetic I/Q recording on Linux and under Wine. Not yet tested with live SDR hardware, sound output, two receive channels or MAP65. TX is untested.
 
-### Linux
+Known issues:
 
-- Install the latest SDRplay API/driver for Linux (version 3.07) from here: https://www.sdrplay.com/downloads/
+- The window cannot be resized with the mouse. Use `S` in the main menu.
+- The high resolution graph of the second FFT is still drawn with dots.
+- Memory checking found a buffer overflow in radar mode, in the original `radar.c`. Avoid radar mode for now.
 
-### Windows
+## Source layout
 
-- Install the latest SDRplay API/HW driver for Windows (version 3.09) from here: https://www.sdrplay.com/downloads/
-- Install the Windows DLL files for Linrad (see here: http://sm5bsz.com/dll.htm)
-- Add the SDRplay API DLL files to the folder 'C:\Linrad\dll':
-```
-copy /B "C:\Program Files\SDRplay\API\x86\sdrplay_api.dll" C:\linrad\dll\sdrplay_api.dll
-copy /B "C:\Program Files\SDRplay\API\x64\sdrplay_api.dll" C:\linrad\dll\x64\sdrplay_api.dll
-```
-- If using the pre-compiled linrad.exe and linrad64.exe binaries, download from this repository the two files `errors.lir` and `help.lir`, and copy them to the same folder where you saved the executables.
-
-
-## References
-- [Linrad: New Possibilties for the Communications Experimenter, Part 1](https://www.arrl.org/files/file/Technology/tis/info/pdf/021112qex037.pdf)
-- [Linrad: New Possibilties for the Communications Experimenter, Part 2](https://www.arrl.org/files/file/Technology/tis/info/pdf/030102qex041.pdf)
-- [Linrad: New Possibilties for the Communications Experimenter, Part 3](https://www.arrl.org/files/file/Technology/tis/info/pdf/030506qex036.pdf)
-- [Linrad: New Possibilties for the Communications Experimenter, Part 4](https://www.arrl.org/files/file/Technology/tis/info/pdf/030910qex029.pdf)
-- [Linrad with High-Performance Hardware](https://www.arrl.org/files/file/Technology/tis/info/pdf/040102qex020.pdf)
-- [Linrad users group](https://groups.google.com/g/linrad)
-
+New files: `modern_ui.c`, `modern_ui.h`, `modern_fonts.h` and `tools/make_modern_fonts.py`. The FFT, noise blanker, mixer and network source files are not modified.
 
 ## Credits
 
-- Leif Åsbrink, SM5BSZ, for creating linrad
-- Davide Gerhard, IV3CVE, for SDRplay version 2 driver
+- Leif Åsbrink, SM5BSZ, author of Linrad
+- Franco Venturi, K4VZ, maintainer of the GitHub version this is based on and author of the SDRplay API 3 driver
+- TA2NC, Linrad 2026
 
+The display changes were written with the help of Claude, an AI assistant by Anthropic.
 
-## Copyright
+## License
 
-(C) 2002-2022 Leif Åsbrink - MIT license<br/>
-(C) 2019 Davide Gerhard (SDRplay API 2.X driver) - MIT license<br/>
-(C) 2022 Franco Venturi (SDRplay API 3.X driver) - MIT license<br/>
+MIT, the same as Linrad. See [LICENSE](LICENSE). Some files that came with Linrad have other terms, among them GPL, LGPL and BSD. They are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); keep that file and the license files with any copy you distribute.

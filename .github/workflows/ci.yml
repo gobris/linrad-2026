@@ -77,5 +77,10 @@ jobs:
           files: |
             linrad64-API3.15.exe
             checksums-sha256.txt
+            help.lir
+            errors.lir
+            LICENSE
+            LICENSE-DejaVu.txt
+            THIRD-PARTY-NOTICES.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

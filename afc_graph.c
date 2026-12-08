@@ -1284,7 +1284,8 @@ if (read_modepar_file(GRAPHTYPE_AG) == 0)
   {
 ag_default:;  
 // Make the default window for the afc graph.
-  ag.xright=screen_last_xpixel;
+// Leave room for the meter and the coherent graph to the right.
+  ag.xright=screen_last_xpixel-27*text_width;
   ag.xleft=ag.xright-(int)(0.3F*(float)screen_width);
   ag.ybottom=(int)(0.9F*(float)screen_height);
   ag.ytop=ag.ybottom-screen_height/5;
