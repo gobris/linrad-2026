@@ -27,6 +27,37 @@ static volatile float engine_volume=0;
 static volatile float engine_peak=0;
 
 // Called first of all. Returns FALSE if the memory can not be used.
+#if(OSNUM == OSNUM_WINDOWS)
+// Windows slows down processes without a visible window to save power: a
+// coarse timer, and the slow cores of some processors. The engine has no
+// window, and the stress test showed it stop for 0.3 to 0.7 s now and then.
+// So: never slow down, a timer of 1 ms, and a little higher priority. Only
+// how Windows runs the program changes, not what it computes.
+static void engine_no_throttling(void)
+{
+typedef struct {
+  ULONG Version;
+  ULONG ControlMask;
+  ULONG StateMask;
+  } LE_POWER_THROTTLING;
+typedef BOOL (WINAPI *SETPROCINFO)(HANDLE, int, LPVOID, DWORD);
+LE_POWER_THROTTLING t;
+SETPROCINFO f;
+HMODULE k;
+k=GetModuleHandleA("kernel32.dll");
+f=k != NULL ? (SETPROCINFO)(void*)GetProcAddress(k,"SetProcessInformation") : NULL;
+if(f != NULL)
+  {
+  t.Version=1;               // PROCESS_POWER_THROTTLING_CURRENT_VERSION
+  t.ControlMask=1|4;         // EXECUTION_SPEED, IGNORE_TIMER_RESOLUTION
+  t.StateMask=0;             // off for both
+  f(GetCurrentProcess(),4,&t,sizeof(t));   // 4 = ProcessPowerThrottling
+  }
+timeBeginPeriod(1);
+SetPriorityClass(GetCurrentProcess(),ABOVE_NORMAL_PRIORITY_CLASS);
+}
+#endif
+
 int modern_engine_open(const char *name)
 {
 #if(OSNUM == OSNUM_WINDOWS)
@@ -48,6 +79,9 @@ if(es == NULL)return FALSE;
 if(es->magic != LE_MAGIC || es->version != LE_VERSION)return FALSE;
 es->state=LE_STARTING;
 modern_engine=TRUE;
+#if(OSNUM == OSNUM_WINDOWS)
+engine_no_throttling();
+#endif
 return TRUE;
 }
 

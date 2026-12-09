@@ -158,4 +158,17 @@ void platform::open_folder(const std::string &f)
 {
     ShellExecuteW(NULL, L"open", widen(f).c_str(), NULL, NULL, SW_SHOWNORMAL);
 }
+// Windows slows down programs it thinks are in the background, to save
+// power. The player must not be. See also engine_no_throttling() in the engine.
+void platform::run_steadily()
+{
+    struct Throttling {
+        ULONG Version, ControlMask, StateMask;
+    } t = {1, 1 | 4, 0}; // EXECUTION_SPEED and IGNORE_TIMER_RESOLUTION off
+    typedef BOOL(WINAPI * SetInfo)(HANDLE, int, LPVOID, DWORD);
+    HMODULE k = GetModuleHandleA("kernel32.dll");
+    SetInfo f = k ? (SetInfo)(void *)GetProcAddress(k, "SetProcessInformation") : NULL;
+    if (f) f(GetCurrentProcess(), 4, &t, sizeof(t)); // ProcessPowerThrottling
+    timeBeginPeriod(1);
+}
 #endif

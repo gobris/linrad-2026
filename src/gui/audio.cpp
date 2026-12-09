@@ -64,13 +64,16 @@ std::atomic<int> st_period(0);
 // An adaptive buffer. The engine gives its sound in steps, and sometimes
 // waits longer between them. The buffer must last over the longest wait,
 // so the player measures the waits and holds the buffer at the longest one
-// of the last 30 s, plus one step, one period of the driver and a margin.
+// of the last 2 minutes, plus one step, one period of the driver and a margin.
 // The clocks of the input and the output differ a little, so the sound is
 // played slightly faster or slower to keep the buffer where it should be.
 int32_t target = 0;
 double last_change = -1, win_start = 0;
 uint32_t last_w = 0;
-float win[6] = {0}; // the longest wait in each of the last six 5 s windows
+// The longest wait in each of the last twelve 10 s windows: long waits
+// came once or twice a minute on Windows, so 2 minutes are remembered.
+const int WINS = 12;
+float win[WINS] = {0};
 int win_i = 0;
 // Frames played since the start. Gaps in the first seconds come from the
 // start of the engine and the driver, not from an uneven input.
@@ -102,9 +105,9 @@ void callback_body(void *out, ma_uint32 n)
     } else if (played > 3 * rate) {
         win[win_i] = std::max(win[win_i], (float)(now - last_change));
     }
-    if (now - win_start > 5) {
+    if (now - win_start > 10) {
         win_start = now;
-        win_i = (win_i + 1) % 6;
+        win_i = (win_i + 1) % WINS;
         win[win_i] = 0;
     }
     float wait = 0;

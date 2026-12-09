@@ -77,7 +77,7 @@ Information without a rule: the longest time without new sound from the engine (
 | `engine_parts_ms` | the parts of the delay as the original Linrad counts them |
 | `delay_ms`, `match` | the latest delay test |
 | `stall_ms` | the longest time without new sound from the engine in this second |
-| `wait_ms` | the longest wait the player has seen in the last 30 s; the buffer is held at this plus a margin |
+| `wait_ms` | the longest wait the player has seen in the last 2 minutes (30 s before 0.7.2); the buffer is held at this plus a margin |
 
 ## Results so far
 
@@ -97,4 +97,13 @@ Windows build under Wine, PulseAudio output, 3 minutes each:
 
 CI runs 3 minutes of Quick with `--wrap` on every push (Linux, `null`, up to 2 gaps allowed as the CI computers are shared), and keeps the CSV and the result as an artifact.
 
-Still to do: an hour on Windows with a real sound card, with and without Low delay.
+Windows computer, Plantronics USB headset, version 0.7.0, test recording as input:
+
+| | Minutes | Gaps after 30 s | Delay tests | Longest wait for new sound |
+|---|---|---|---|---|
+| Quick | 11 | 2 | 530, 410 ms | 320 ms |
+| Low delay | 5 | 7 | 440 ms | 669 ms |
+
+The engine stopped for 0.27 to 0.67 s once or twice a minute; see the changelog of 0.7.2 for what was done about it.
+
+Still to do: the same with 0.7.2, and an hour with each.

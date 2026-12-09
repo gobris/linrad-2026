@@ -120,6 +120,7 @@ int main(int argc, char **argv)
     if (max_gaps < 0) max_gaps = output == "null" ? 0 : std::max(1, (int)(minutes / 10));
     const double warm = 30;
 
+    platform::run_steadily();
     std::string folder = platform::data_folder() + "/stress-test";
     platform::make_folder(folder);
     if (wav.empty()) {
@@ -231,7 +232,8 @@ int main(int argc, char **argv)
         prev_w = w;
         if (wrap_time > 0 && t - wrap_time > 2 && t - wrap_time < 2.1) gaps_near_wrap = audio::gaps() - wrap_gaps_before;
         // Delay tests.
-        if (t >= next_test && es->d_test != 1 && es->d_test != 2) {
+        // A test takes up to 16 s; none that can not end before the run.
+        if (t >= next_test && t + 20 < t0 + minutes * 60 && es->d_test != 1 && es->d_test != 2) {
             es->d_test = 1;
             tests++;
             next_test = t + measure_every * 60;

@@ -2,6 +2,23 @@
 
 Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
 
+## 0.7.2 (2026-12-09)
+
+First stress tests on the real Windows computer (0.7.0, Plantronics USB headset, test recording as input, so the sound card input was not used):
+
+| | Minutes | Gaps after 30 s | Delay tests | Longest wait for new sound |
+|---|---|---|---|---|
+| Quick | 11 | 2 | 530, 410 ms | 320 ms |
+| Low delay | 5 | 7 | 440 ms | 669 ms |
+
+The callbacks were short (at most 0.34 ms) and the engine used under 1 % of the processor. Most of the time the engine gave sound every 65 to 100 ms, as on Linux, but once or twice a minute it stopped for 0.27 to 0.67 s. The player had lowered its buffer after 30 s without a long wait, and the next long wait emptied it. On Linux these waits did not come. The engine has no visible window, and Windows slows such processes down to save power (a coarse timer, the slow cores).
+
+- **Windows:** the engine, the interface and the stress test turn the power throttling off for themselves (`SetProcessInformation`, `ProcessPowerThrottling`), ask for a 1 ms timer (`timeBeginPeriod(1)`), and the engine runs at "above normal" priority. Only how Windows runs the program changes.
+- **Player:** remembers the longest wait for 2 minutes instead of 30 s.
+- Stress test: no delay test is started that can not end before the run.
+
+To be confirmed on the Windows computer.
+
 ## 0.7.1 (2026-12-09)
 
 - **Help in the original windows:** when the mouse rests on a part of an original window (View > Original windows), its help text from the original Linrad is shown, as F1 showed it there. The engine finds the number of the text with the original help routines (`help_on_baseband_graph()` and the others), so it is right for each box and mode; the interface reads it from `help.lir`.

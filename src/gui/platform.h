@@ -18,4 +18,6 @@ std::string choose_wav_file(void *window);    // empty if cancelled
 std::string engine_path(const std::string &utf8); // as the engine opens files
 void open_folder(const std::string &folder);
 void make_folder(const std::string &folder);
+// Windows: no power saving slow-down, a 1 ms timer. Nothing on Linux.
+void run_steadily();
 }

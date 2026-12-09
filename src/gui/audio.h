@@ -33,7 +33,7 @@ struct Stats {
     float target_ms = 0;        // where the buffer is held
     float driver_ms = 0;
     float speed = 1;            // playing speed, 0.98 to 1.02
-    float wait_ms = 0;          // longest wait for new sound in the last 30 s
+    float wait_ms = 0;          // longest wait for new sound in the last 2 minutes
     int gaps = 0;               // the ring was empty
     int overruns = 0;           // the player was so far behind that it started again
     int skips = 0;              // old sound skipped, far more than the buffer was held at

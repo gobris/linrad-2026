@@ -1533,6 +1533,7 @@ int main(int argc, char **argv)
         save_settings();
         list_configs();
     }
+    platform::run_steadily();
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
     GLFWwindow *win = glfwCreateWindow(app.win_w, app.win_h, APP_NAME, NULL, NULL);

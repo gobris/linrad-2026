@@ -25,6 +25,8 @@ std::string platform::program_folder()
     return p.substr(0, p.find_last_of('/'));
 }
 
+void platform::run_steadily() {}
+
 void platform::make_folder(const std::string &f) { if (mkdir(f.c_str(), 0755) != 0) return; }
 
 std::string platform::data_folder()
