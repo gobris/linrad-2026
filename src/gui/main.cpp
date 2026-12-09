@@ -865,6 +865,17 @@ static void graphs()
     static int drag = 0; // 1 pan, 2 low edge, 3 high edge, 4 tuning, 5 split, 6 not yet known
     static float start_x = 0;
     static double start_dial = 0, sent = 0;
+    static float start_lo = 0;
+    // With the sound of a radio there is no dial: the radio has made the
+    // sound already. The filter is then moved over the sound instead.
+    bool shift = radio() && st.mode != CW;
+    auto shift_filter = [&](float lo) {
+        float w = st.hi[st.mode] - st.lo[st.mode];
+        float top = band_span() > 0 ? (float)std::min(8000.0, band_span()) : 8000.f;
+        lo = std::min(std::max(lo, 0.f), std::max(top - w, 0.f));
+        st.lo[st.mode] = std::floor(lo + 0.5f);
+        st.hi[st.mode] = st.lo[st.mode] + w;
+    };
     double f = xf(m.x);
     float grab = 6 * S;
     int over = 0;
@@ -889,10 +900,16 @@ static void graphs()
         drag = over;
         start_x = m.x;
         start_dial = st.dial_hz;
+        start_lo = st.lo[st.mode];
     }
     auto click_tune = [&](double ff) {
         double s = st.mode == CW || radio() ? 10 : app.step >= 100 ? 100 : app.step;
-        if (radio() && st.mode != CW) return;
+        if (shift) {
+            // The middle of the filter goes there.
+            shift_filter((float)(ff - st.dial_hz) - 0.5f * (st.hi[st.mode] - st.lo[st.mode]));
+            send_filter(), send_tune();
+            return;
+        }
         tune(std::floor(ff / s + 0.5) * s);
     };
     double now = glfwGetTime();
@@ -902,19 +919,25 @@ static void graphs()
         else if (drag == 1 && dx != 0) pan(-dx * hz_px);
         if (drag == 5) app.split = std::min(std::max((m.y - p0.y) / (size.y - scale_h), 0.12f), 0.88f);
         if ((drag == 2 || drag == 3) && dx != 0) {
-            float v = (float)(std::floor((f - st.dial_hz) / 10 + 0.5) * 10);
+            float v = (float)std::floor(f - st.dial_hz + 0.5);
             float &e = drag == 2 ? st.lo[st.mode] : st.hi[st.mode];
             float o = drag == 2 ? st.hi[st.mode] : st.lo[st.mode];
             if (std::fabs(v - o) >= 30 && (drag == 2) == (v < o)) e = std::min(std::max(v, -8000.f), 8000.f);
+            if (now - sent > 0.1) send_filter(), send_tune(), sent = now;
         }
-        if (drag == 4 && std::fabs(m.x - start_x) > 3 * S && !(radio() && st.mode != CW)) {
-            st.dial_hz = limit_dial(std::floor((start_dial + (m.x - start_x) * hz_px) / 10 + 0.5) * 10);
-            if (now - sent > 0.25) send_tune(), sent = now;
+        if (drag == 4 && std::fabs(m.x - start_x) > 3 * S) {
+            if (shift) {
+                shift_filter(start_lo + (float)((m.x - start_x) * hz_px));
+                if (now - sent > 0.1) send_filter(), send_tune(), sent = now;
+            } else {
+                st.dial_hz = limit_dial(std::floor(start_dial + (m.x - start_x) * hz_px + 0.5));
+                if (now - sent > 0.1) send_tune(), sent = now;
+            }
         }
     } else if (drag) {
         if (drag == 6 || (drag == 4 && std::fabs(m.x - start_x) <= 3 * S)) click_tune(xf(start_x));
         if (drag == 2 || drag == 3) send_filter(), send_tune();
-        if (drag == 4) send_tune();
+        if (drag == 4) send_filter(), send_tune();
         if (drag != 1) save_settings();
         drag = 0;
     }
@@ -922,7 +945,7 @@ static void graphs()
     if (hov && m.x >= x0 && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) menu_f = f, ImGui::OpenPopup("here");
     if (ImGui::BeginPopup("here")) {
         ImGui::TextDisabled("%s", freq_text(menu_f, 4).c_str());
-        if (ImGui::MenuItem("Listen here", NULL, false, !radio() || st.mode == CW)) click_tune(menu_f);
+        if (ImGui::MenuItem(shift ? "Move the filter here" : "Listen here")) click_tune(menu_f);
         if (tunable() && ImGui::MenuItem("Move the receiver here")) move_center(menu_f), send_tune_checked();
         if (ImGui::MenuItem("Zoom in here")) zoom(menu_f, 0.25);
         if (ImGui::MenuItem("Whole band")) view_lo = band_low(), view_hi = view_lo + band_span();

@@ -2,6 +2,15 @@
 
 Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
 
+## 0.6.1 (2026-12-09)
+
+Measured on the real Windows computer with 0.6.0: Steady 3.8 s (1.2 s between the FFTs, 0.3 to 0.4 s baseband, 0.65 s Linrad's sound buffer, 1.34 s the Windows buffers). Quick 0.42 to 0.56 s, of which the player buffer was 0.25 to 0.32 s after 1 to 4 gaps.
+
+- **Player:** after a gap the buffer grows by one block and one driver period, not by half. Gaps in the first 3 s, from the start of the engine and the driver, do not make it grow. It shrinks after 5 s without gaps instead of 10, checked every 2 s. Base 40 ms instead of 60.
+- **Quick:** Linrad keeps 50 ms against gaps instead of 100, as the player has its own buffer. Low delay 20 ms as before.
+- **Delay diagnostics:** the sound path is shown at the top of the window; the report says "Low delay on/off" and when a test is still running.
+- **Sound of a radio:** the filter can be moved over the sound by dragging the blue field, in 1 Hz steps. A click beside it, or "Move the filter here" on the right button, puts its middle there. The edges move in 1 Hz steps (10 Hz before), and the engine follows while dragging.
+
 ## 0.6.0 (2026-12-09)
 
 **Problem:** on a real Windows computer the sound still came 3 to 4 s after the picture, with Quick as well as with Steady.

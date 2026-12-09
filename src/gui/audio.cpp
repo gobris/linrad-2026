@@ -50,6 +50,9 @@ bool context()
 // input and the output differ a little, so the sound is played slightly
 // faster or slower to keep the buffer where it should be.
 int32_t target = 0, window_min = 0, window_frames = 0, gap_age = 0;
+// Frames played since the start. Gaps in the first seconds come from the
+// start of the engine and the driver, not from an uneven input.
+int64_t played = 0;
 double frac = 0, avg = 0;
 
 void callback(ma_device *, void *out, const void *, ma_uint32 n)
@@ -83,11 +86,12 @@ void callback(ma_device *, void *out, const void *, ma_uint32 n)
     if (avail < window_min) window_min = avail;
     window_frames += n;
     gap_age += n;
-    if (window_frames > 3 * rate) {
+    played += n;
+    if (window_frames > 2 * rate) {
         // Always more than needed: play the extra now, it is old.
         // Only half of it, and only if no gap came lately, so it does not swing.
         int32_t extra = (window_min - (int32_t)n - base_frames) / 2;
-        if (extra > rate / 100 && gap_age > 10 * rate) {
+        if (extra > rate / 100 && gap_age > 5 * rate) {
             rpos += (uint32_t)extra;
             avail -= extra;
             avg -= extra;
@@ -117,9 +121,12 @@ void callback(ma_device *, void *out, const void *, ma_uint32 n)
     if (i < n) {
         memset(o + 2 * i, 0, (size_t)(n - i) * 4);
         primed = false;
-        gap_count++;
-        target = std::min(target + target / 2 + block, (int32_t)(LE_AUDIO / 2));
-        gap_age = 0;
+        // Only as much more as one block and one period of the driver.
+        if (played > 3 * rate) {
+            gap_count++;
+            target = std::min(target + block + (int32_t)n, (int32_t)(LE_AUDIO / 2));
+            gap_age = 0;
+        }
     }
 }
 } // namespace
@@ -181,7 +188,8 @@ bool audio::start(ENGINE_SHARED *es, const std::string &device, bool low_delay, 
     primed = false;
     gap_count = 0;
     target = 0;
-    base_frames = rate * (low_delay ? 15 : 60) / 1000;
+    played = 0;
+    base_frames = rate * (low_delay ? 15 : 40) / 1000;
     if (ma_device_init(&ctx, &cfg, &dev) != MA_SUCCESS) {
         src = NULL;
         error = "The sound output \"" + device + "\" can not be opened. Another program may use it.";

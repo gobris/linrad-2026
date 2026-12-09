@@ -1307,12 +1307,13 @@ static std::string delay_report()
     std::string r;
     char b[300];
     if (phase != RUNNING || !es) return "Delay: the receiver is not running\n";
-    snprintf(b, sizeof(b), "Sound path: %s%s, output %d Hz\n", st.original_output ? "Steady" : "Quick", st.low_delay && !st.original_output ? ", low delay" : "",
+    snprintf(b, sizeof(b), "Sound path: %s%s, output %d Hz\n", st.original_output ? "Steady" : "Quick", st.original_output ? "" : st.low_delay ? ", Low delay on" : ", Low delay off",
              es->d_out_rate);
     r += b;
     if (es->d_test == 3)
         snprintf(b, sizeof(b), "Delay measured: %.0f ms = engine %.0f + queue %.0f (match %.2f)\n", es->d_measured, es->d_engine, es->d_queue_avg, es->d_match);
     else if (es->d_test == 4) snprintf(b, sizeof(b), "Delay measured: test not found in the sound (match %.2f)\n", es->d_match);
+    else if (es->d_test == 1 || es->d_test == 2) snprintf(b, sizeof(b), "Delay measured: the test is running\n");
     else snprintf(b, sizeof(b), "Delay measured: no test made\n");
     r += b;
     float sum = 0;
@@ -1343,6 +1344,10 @@ static void delay_window()
         ImGui::End();
         return;
     }
+    ImGui::Text("Sound path: %s%s", st.original_output ? "Steady" : "Quick", st.low_delay && !st.original_output ? ", Low delay" : "");
+    ImGui::SameLine();
+    ImGui::TextDisabled("  Settings > Sound");
+    ImGui::Spacing();
     ImGui::TextDisabled("FROM THE INPUT TO THE LOUDSPEAKER");
     bool busy = es->d_test == 1 || es->d_test == 2;
     ImGui::BeginDisabled(busy);
@@ -1538,7 +1543,7 @@ static void other_windows()
                                          {"Wheel", "Zoom in and out"},
                                          {"Ctrl and wheel", "Tune in steps"},
                                          {"Drag", "Move the band sideways"},
-                                         {"Drag the blue field", "Tune"},
+                                         {"Drag the blue field", "Tune. With the sound of a radio: move the filter"},
                                          {"Drag its edges", "Change the filter"},
                                          {"Drag the top of the scale", "Divide spectrum and waterfall"},
                                          {"Wheel on a digit", "Change that digit of the frequency"},

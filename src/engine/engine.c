@@ -1164,6 +1164,8 @@ i=(fft1_n-4)&0xfffe;
 if(genparm[FIRST_BCKFFT_ATT_N] > i)genparm[FIRST_BCKFFT_ATT_N]=i;
 if(genparm[SECOND_FFT_ENABLE] != 0 && genparm[SECOND_FFT_ATT_N] > fft2_n-2)
                                       genparm[SECOND_FFT_ATT_N]=fft2_n-2;
+// The player of the interface has its own buffer against gaps.
+if(es->fast)genparm[OUTPUT_DELAY_MARGIN]=50;
 if(es->low_delay)genparm[OUTPUT_DELAY_MARGIN]=20;
 for(i=0; i<MAX_GENPARM; i++)normal[i]=genparm[i];
 expert_changes();
