@@ -33,11 +33,17 @@ jobs:
           zip -r linrad-2026-linux64.zip linrad-2026-linux64
           zip -r linrad-2026-win64.zip linrad-2026-win64
           sha256sum *.zip linrad-2026-setup.exe > checksums-sha256.txt
+          # The text of the release: this version's part of the changelog.
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '/^## /{p = index($0, "## " v " ") == 1 || $0 == "## " v} p' ../CHANGELOG.md > notes.md
+          printf '\n**Files:** `linrad-2026-setup.exe` installs on Windows. The zip files run without installing. SHA-256 sums are in `checksums-sha256.txt`.\n' >> notes.md
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
         with:
           prerelease: true
+          name: Linrad 2026 ${{ github.ref_name }}
+          body_path: build/notes.md
           files: |
             build/linrad-2026-linux64.zip
             build/linrad-2026-win64.zip
