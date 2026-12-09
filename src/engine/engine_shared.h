@@ -9,7 +9,8 @@
 #include <stdint.h>
 
 #define LE_MAGIC 0x4c523236
-#define LE_VERSION 5
+#define LE_VERSION 8
+#define LE_AUDIO 65536             // frames of sound, a power of two
 #define LE_SCREEN_W 1600
 #define LE_SCREEN_H 1000
 #define LE_WINDOWS 24
@@ -52,7 +53,8 @@ int32_t use_blanker;       // the second FFT and the noise blanker
 int32_t in_swap;           // swap I and Q of a soundcard
 int32_t afc;               // follow a drifting carrier, for weak CW
 int32_t net_out;
-int32_t low_delay;         // small output margin, less delay and more risk of gaps           // send to MAP65 and others as set up before
+int32_t low_delay;
+int32_t fast;              // short transforms, for a short delay of the sound         // small output margin, less delay and more risk of gaps           // send to MAP65 and others as set up before
 double center_hz;          // frequency in the middle of I/Q data
 char wav_path[1024];
 // ---- changed by the interface at any time ----
@@ -128,6 +130,11 @@ volatile uint32_t mouse_seq;
 volatile int32_t mouse_x;
 volatile int32_t mouse_y;
 volatile int32_t mouse_button;
+// The sound. The interface plays it, so it decides the delay.
+volatile int32_t audio_rate;
+volatile int32_t audio_block;      // frames that come at a time
+volatile uint32_t audio_written;   // frames, counts up
+int16_t audio[LE_AUDIO*2];         // stereo
 volatile uint32_t spectrum_seq;  // odd while the engine writes
 float spectrum_db[LE_MAX_BINS];
 }ENGINE_SHARED;

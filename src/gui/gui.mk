@@ -1,10 +1,11 @@
+VERSION ?= $(shell cat VERSION)
 # Builds the user interface. Called by the main Makefile.
 #   make -f src/gui/gui.mk SYSTEM=linux|windows
 OUT  = build/$(SYSTEM)-gui
 IM   = third_party/imgui
 GL   = third_party/glfw
 INC  = -I$(IM) -I$(GL)/include -Isrc/gui
-CPP  = main.cpp platform_win.cpp platform_linux.cpp imgui.cpp imgui_draw.cpp \
+CPP  = main.cpp audio.cpp platform_win.cpp platform_linux.cpp imgui.cpp imgui_draw.cpp \
        imgui_tables.cpp imgui_widgets.cpp imgui_impl_glfw.cpp imgui_impl_opengl2.cpp
 GLFW = context.c init.c input.c monitor.c platform.c vulkan.c window.c egl_context.c \
        osmesa_context.c null_init.c null_monitor.c null_window.c null_joystick.c
@@ -35,9 +36,9 @@ $(EXE): $(OBJ)
 	@mkdir -p $(dir $@)
 	$(CXX) -s -o $@ $(OBJ) $(LIBS)
 
-$(OUT)/%.o: %.cpp src/gui/platform.h src/gui/config.h src/gui/setup.h src/gui/classic.h src/engine/engine_shared.h src/gui/gui.mk
+$(OUT)/%.o: %.cpp VERSION src/gui/platform.h src/gui/config.h src/gui/setup.h src/gui/classic.h src/gui/audio.h src/engine/engine_shared.h src/gui/gui.mk
 	@mkdir -p $(OUT)
-	$(CXX) -std=c++17 -O2 -Wall $(INC) $(DEFS) -c $< -o $@
+	$(CXX) -std=c++17 -O2 -Wall $(INC) $(DEFS) -DLINRAD2026_VERSION=\"$(VERSION)\" -c $< -o $@
 
 $(OUT)/%.o: %.c src/gui/gui.mk
 	@mkdir -p $(OUT)

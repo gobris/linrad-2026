@@ -49,6 +49,7 @@ Section "Linrad"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${NAME}"
   WriteRegStr HKCU "${UNKEY}" "Publisher" "TA2NC"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1

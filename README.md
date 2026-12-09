@@ -1,5 +1,7 @@
 # Linrad 2026
 
+Version 0.5.0. See [CHANGELOG.md](CHANGELOG.md).
+
 An unofficial version of [Linrad](http://sm5bsz.com/linuxdsp/linrad.htm), the SDR receiver by Leif Åsbrink, SM5BSZ, with a new user interface. The signal processing is the original one.
 
 ![Receiver window](docs/images/receiver.png)
@@ -72,7 +74,7 @@ With an SDR receiver that Linrad can tune, a frequency outside of the band moves
 
 The filter can be set with the buttons, by dragging its edges in the spectrum, or by typing the lower and upper edge in the panel. The panel also shows the input with its format, and lets you change the sound output.
 
-**Delay.** Measured under Wine with virtual soundcards, from the radio sound to the loudspeaker: 0.28 to 0.44 s in normal use, and 0.26 to 0.28 s with **Low delay** in the settings. Most of it comes from the buffers that let Linrad run without gaps. On a real Windows computer the numbers may differ.
+**Delay.** Settings > Sound > **Sound path**. *Quick*: short transforms, and the sound is played by Linrad 2026 through a buffer that adapts; measured 0.09 to 0.35 s under Wine. *Steady*: as the original Linrad, finer spectrum, but on Windows the delay can be some seconds. The status line shows the buffer and the number of gaps. Narrow CW keeps the long transforms in both.
 
 **DIG** is for WSJT-X and similar programs. The sound is flat and has constant gain, and the noise filter and the blanker are off. Use a virtual audio cable as sound output. With a synthetic FT8 recording, the sound gave 7.0 decodes per period, compared with 7.2 without Linrad.
 

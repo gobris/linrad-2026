@@ -39,6 +39,7 @@ struct Settings {
     int device_rate = 0, device_iq = 1, device_channels = 1;
     bool net_out = false;
     bool low_delay = false;
+    bool original_output = false; // the sound output of the original Linrad
     int mode = USB;
     double dial_hz = 0;
     float lo[MODES] = {-2700, 200, -250, 200, -4000, -6000};
@@ -134,6 +135,7 @@ static std::string settings_text(const Settings &s)
     n("device_channels", s.device_channels);
     n("net_out", s.net_out);
     n("low_delay", s.low_delay);
+    n("original_output", s.original_output);
     n("mode", s.mode);
     snprintf(b, sizeof(b), "dial=%.1f\n", s.dial_hz);
     r += b;
@@ -185,6 +187,7 @@ static Settings read_settings(const std::string &dir)
     s.device_channels = (int)num("device_channels", 1, 1, 2);
     s.net_out = num("net_out", 0, 0, 1) != 0;
     s.low_delay = num("low_delay", 0, 0, 1) != 0;
+    s.original_output = num("original_output", 0, 0, 1) != 0;
     s.mode = (int)num("mode", s.mode, 0, MODES - 1);
     s.dial_hz = num("dial", 0, 0, 3e11);
     for (int i = 0; i < MODES; i++) {

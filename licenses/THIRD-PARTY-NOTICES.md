@@ -9,6 +9,7 @@ Linrad 2026 as a whole follows the MIT license in [LICENSE](../LICENSE), but som
 | Linrad, all files not listed elsewhere | Leif Åsbrink, SM5BSZ |
 | `src/gui`, `src/engine`, `src/modern`, `tools/make_modern_fonts.py`, changes of 2026 | TA2NC and Linrad 2026 contributors |
 | Dear ImGui, `third_party/imgui` ([LICENSE-DearImGui.txt](LICENSE-DearImGui.txt)) | 2014-2024 Omar Cornut |
+| miniaudio, `third_party/miniaudio` ([LICENSE-miniaudio.txt](LICENSE-miniaudio.txt)), public domain or MIT-0 | David Reid |
 | `sdrplay3.c` | 2022 Franco Venturi, K4VZ |
 | `sdrplay2.c` | 2019 Davide Gerhard, IV3CVE |
 | `fcdpp.c`, `fcdpp.h` | 2013 Mike J. Keehan |

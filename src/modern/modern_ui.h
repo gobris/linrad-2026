@@ -113,6 +113,7 @@ void modern_engine_text(int x, int y, const char *txt);
 void modern_engine_clear(int first, int last);
 void modern_engine_frequency(void);
 void modern_engine_network(void);
+void modern_audio_out(const char *p, int bytes);
 void modern_read_screen(int x1, int y1, int x2, int y2, unsigned int *dst, int stride);
 extern char modern_engine_folder[];
 

@@ -1,3 +1,5 @@
+VERSION := $(shell cat VERSION)
+export VERSION
 # Linrad 2026
 #
 #   make            show this help
@@ -48,7 +50,7 @@ windows:
 	@echo "Ready: build/windows/linrad-2026.exe"
 
 installer: windows
-	cd installer && makensis -V2 linrad-2026.nsi
+	cd installer && makensis -V2 -DVERSION=$(VERSION) linrad-2026.nsi
 	@echo "Ready: build/linrad-2026-setup.exe"
 
 clean:

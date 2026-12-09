@@ -451,6 +451,40 @@ if(iq != es->iq_rec_seq)
 if(diskread_flag >= 2)diskread_pause_flag=es->pause ? 1 : 0;
 }
 
+// ******************************  the sound  ******************************
+// Called by the output thread with what would have gone to the soundcard.
+void modern_audio_out(const char *p, int bytes)
+{
+int i, n, ch, w;
+short int *s;
+uint32_t k;
+ch=rx_daout_channels;
+w=rx_daout_bytes;
+if(ch < 1 || ch > 2 || w < 1 || w > 2)return;
+n=bytes/(ch*w);
+k=es->audio_written;
+for(i=0; i<n; i++)
+  {
+  int16_t l, r;
+  if(w == 2)
+    {
+    s=(short int*)p;
+    l=s[i*ch];
+    r=s[i*ch+ch-1];
+    }
+  else
+    {
+    l=(int16_t)(((unsigned char)p[i*ch]-128)<<8);
+    r=(int16_t)(((unsigned char)p[i*ch+ch-1]-128)<<8);
+    }
+  es->audio[2*((k+i)&(LE_AUDIO-1))]=l;
+  es->audio[2*((k+i)&(LE_AUDIO-1))+1]=r;
+  }
+es->audio_rate=genparm[DA_OUTPUT_SPEED];
+es->audio_block=n;
+es->audio_written=k+n;
+}
+
 // The windows of the original program.
 static void engine_windows(void)
 {
@@ -766,6 +800,9 @@ span=(float)(iq ? speed : speed/2);
 // In units of 0.01 Hz. This gives some thousand points over the band.
 i=(int)(100*span/6000);
 if(i < 800)i=800;
+// Short transforms for a short delay of the sound, about 40 or 20 ms,
+// unless very narrow signals are to be seen.
+if(es->fast && i < (es->low_delay ? 5000 : 2500))i=es->low_delay ? 5000 : 2500;
 if(i > 20000)i=20000;
 genparm[FIRST_FFT_BANDWIDTH]=i;
 // The filter needs 12 kHz for sideband, 24 kHz for FM.
@@ -779,6 +816,8 @@ genparm[MIX1_BANDWIDTH_REDUCTION_N]=n;
 genparm[DA_OUTPUT_SPEED]=48000;
 genparm[MAX_GENPARM]=speed;
 genparm[MAX_GENPARM+1]=GENPARM_VERNR;
+// The sound waits for the second transform. One as short as the first.
+if(es->fast)genparm[SECOND_FFT_NINC]=0;
 get_wideband_sizes();
 if(kill_all_flag)return FALSE;
 i=(fft1_n-4)&0xfffe;

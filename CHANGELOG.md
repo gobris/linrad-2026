@@ -1,0 +1,61 @@
+# Changes
+
+Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
+
+## 0.5.0 — 2026-12-09
+
+**Problem:** On a real Windows computer the sound came 2 to 3 seconds after the picture (reported with a Plantronics headset, radio sound at 12 kHz). Under Wine, where it was tested, it was 0.3 to 0.45 s, so it was not seen before.
+
+**Causes:**
+- The sound waited for the second FFT. For a radio at 12 kHz its blocks were 0.68 s, and the sound came in pieces of up to 1.4 s.
+- The original sound output keeps the delay it has at the start constant, on purpose. Windows holds about 0.7 s of queued sound until it is played. Wine plays it at once, which is why the test did not show it.
+
+**Fixes:**
+- **Sound path, Quick (normal):** the engine gives its sound to the interface through shared memory instead of the soundcard. The interface plays it with miniaudio (WASAPI on Windows, PulseAudio or ALSA on Linux) through a buffer that adapts: it grows after a gap and shrinks when it has been larger than needed. The clocks of input and output are never quite the same, so it plays up to 2 % faster or slower to keep the buffer level. Except for narrow CW (EME, beacons), Linrad uses short transforms: the first FFT block is about 40 ms, or 20 ms with **Low delay**, and the second FFT is as short as the first. Sound comes every 0.09 to 0.17 s instead of 0.7 to 1.4 s. The spectrum of a 12 kHz radio sound has 25 Hz instead of 8 Hz resolution.
+- **Sound path, Steady:** as the original Linrad, with its own soundcard output and long transforms. For when Quick has gaps. Windows only; on Linux Steady uses the long transforms with the new player.
+- The status line shows the sound buffer in ms and the number of gaps; the diagnostics show the sound path too.
+- Sound output works on Linux, chosen from a list like on Windows.
+
+**Measured under Wine with virtual soundcards.** Delay from radio sound to loudspeaker 0.09 to 0.35 s with Quick. Wine delivers the input unevenly (its rate varied between 0.98 and 1.004 of nominal within a minute), and both paths had gaps there:
+
+| | Gaps or silence |
+|---|---|
+| Long transforms, original output (0.4.0) | 0 %, but 2 to 3 s delay on real Windows |
+| Long transforms, new player | 53 % |
+| Short transforms, original output | 17 % |
+| Short transforms, new player (Quick) | 8 % |
+
+Through the engine alone (Linux, no soundcard), speech is the same with short and long transforms (envelope similarity 0.86 for both). **Not yet tested on a real Windows computer; which path should be the default is decided after that test.**
+
+An earlier attempt in this version limited the queue of the original Windows output and dropped old baseband samples. It made the sound irregular under Wine and was removed.
+
+## 0.4.0 — 2026-12-09
+
+- **FM crashed the engine.** The interface turned on the AGC, but the original Linrad has no AGC memory in FM. The engine now leaves the AGC off in FM. Tested with an FM test signal on I/Q and on a 12 kHz IF: 1 kHz tone comes out clean.
+- With **radio sound**, FM and AM are not offered on purpose: the radio has already demodulated the sound and its filter is about 3 kHz wide. Use FM on the radio, or the 12 kHz IF input.
+- Panel: **Input and output**, with the input format and a list for the sound output (also for a virtual cable to WSJT-X or MSHV).
+- Filter edges and width can be typed or dragged in the panel, not only chosen from four buttons.
+- **View > Original windows**: baseband, high resolution and blanker, S-meter, coherent, frequency control, and AFC, polarization and EME when used. They are drawn by Linrad itself on its hidden screen; clicks and number entry are passed back. On Windows the mouse had to be passed the way the Windows message loop does, otherwise clicks did nothing.
+- AGC and blanker are sent to the engine only when changed in the panel, so the original windows can change them too, and the panel follows.
+- A WAV recording without its own frequency used a different frequency inside the engine than in the display. Fixed.
+- Windows Defender reported the 0.4.0 installer once. The program is not signed. The SHA-256 of each installer is given when it is sent.
+
+## 0.3.0 — 2026-12-08
+
+- New program `linrad-2026` with its own window, menus and dialogs. The original Linrad runs without a window as `linrad-engine`. They share memory and do not wait for each other.
+- All inputs: radio sound, 12 kHz IF, I/Q on a soundcard, SDR receivers with the questions of the original drivers as dialogs, network, WAV and `.raw` recordings.
+- Named configurations, each in a folder of its own. Save as, rename, delete. A failed start offers to go back to the last settings that worked.
+- Setup by task, levels Basic, Advanced and Expert. Expert shows all original parameters with limits and help.
+- Status line, **Copy diagnostics** without folder names, recordings with a note of frequency and mode.
+- Fixes found on the way: a network slave socket was used after it was closed, and the original parameter files of a user with an old screen size broke the classic display.
+
+## 0.2.0 — 2026-12-08
+
+- Noise filter for the sound (hiss, SMPS/LED, strong). Digital modes are never filtered.
+- Twelve built-in profiles, each mode starts with settings that fit the receiver.
+- Choose radio and loudspeaker by clicking.
+
+## 0.1.0 — 2026-12-08
+
+- Modern display inside the original program: smooth waterfall, filled spectrum, new fonts and menus, setup wizard.
+- Starts on Windows without the DLL package; installer without administrator rights.

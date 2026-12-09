@@ -211,3 +211,40 @@ Where appropriate, include a short error code or diagnostic identifier that can 
 3. **Spectrum/waterfall interaction polish + terminology consistency** — improves daily usability after the core configuration and recovery paths are dependable.
 
 Implement these incrementally. Treat the status/diagnostics/rollback work as the first follow-on milestone after tracing and stabilizing configuration ownership and save/load behavior.
+
+## Implementation status
+
+Kept up to date by Claude while the work goes on. The version history with problems and fixes is in [CHANGELOG.md](../CHANGELOG.md). Current version: **0.5.0**.
+
+The interface was rebuilt as a separate program (`linrad-2026`) instead of extending `modern_setup.c`. The original Linrad runs as `linrad-engine` without a window, so its parameter files, drivers and DSP are used as they are. The classic program with the twelve built-in presets is still there with `linrad-engine --classic`.
+
+| Item in this document | Status | Where |
+|---|---|---|
+| User configurations separate from presets: new, save as, rename, delete with confirmation, switch | Done in 0.3.0. Each has a folder with its own `config.ini` and `par_*` files, so settings can not leak | `src/gui/config.h`, menu **Configuration** |
+| Presets as starting points | Ten tasks (SSB/CW, noisy place, contests, EME, beacons, digital, meteor scatter, AM, FM) set mode, filter, AGC, noise filter and display. They never change a saved configuration by themselves | `tasks[]` in `config.h` |
+| All input paths | Radio sound, 12 kHz IF, I/Q soundcard with swap, SDR receivers through the original driver questions, network, WAV and `.raw` | `src/gui/setup.h` |
+| No silent fallback | A missing input or output is reported by name; nothing else is chosen instead | `set_up_engine()`, `audio::start()` |
+| Basic / Advanced / Expert, original parameters | Done in 0.3.0. Expert lists every original parameter with value, normal value, limits and the original help text | **View**, **Receiver > Parameters of Linrad** |
+| Help without hover | **F1** and **Help** open a help window; the original help text is shown beside each parameter | `other_windows()` |
+| Status strip | Input, format, level and overload, CPU, sound output and sound buffer | `status_line()` |
+| Copy diagnostics | Done, without folder names | `diagnostics()` |
+| Safe rollback | The last configuration that started is kept in `working/`; after a failed start the user can go back to it | `remember_working()`, `go_back()` |
+| Recording metadata | A `.ini` beside each recording with time, frequency, mode and format; **File > Open recording** uses it | `recording_note()` |
+| Original windows and controls | **View > Original windows** in 0.4.0 | `src/gui/classic.h` |
+| Sound path Quick / Steady, sound buffer and gaps in the status line | 0.5.0 | `src/gui/audio.cpp`, `engine_parameters()` |
+
+### Problems met and how they were solved
+
+- **The new interface could not reuse the old text screens.** The engine captures what the original program writes on its hidden screen and sends questions and answers through shared memory, so every SDR driver asks its own questions as a dialog.
+- **FM crash (0.4.0).** See the changelog.
+- **Clicks in the original windows did nothing on Windows (0.4.0).** The Windows version handles the mouse in its message loop, not in a thread. The engine now does the same.
+- **Sound 2 to 3 s late on Windows (0.5.0).** The sound waited for 0.68 s blocks of the second FFT, and the original output keeps its start delay constant on purpose; Windows also holds about 0.7 s of queued sound. Fixed with short transforms and a player of our own (Quick), with the original path kept as Steady. Details and measurements in the changelog. The lesson: Wine is not a good test for sound timing; the status line now shows the buffer and gaps so it can be checked on the real computer.
+- **Calibration warnings of the original ("FILTERS NOT CALIBRATED", "I/Q NOT CALIBRATED").** Not shown in the new interface. They mean no correction file `dsp_*_corr` or `dsp_*_iqcorr` exists. Filter calibration is optional; I/Q calibration matters for soundcard I/Q receivers. Both can be done with `linrad-engine --classic`, menu C, and the files are used by the engine when copied into the folder of the configuration. A dialog for it is not made yet.
+
+### DSP changes
+
+The FFT, blanker, mixer and demodulator code is unchanged. Small hooks were added where the data leaves the original code: `rxout.c` calls the noise filter and hands the finished sound to the interface; `network.c` checks that a socket is still open. The engine chooses parameter values (FFT sizes, output speed) as a user of the original program could; it does not change the algorithms.
+
+### Not tested yet
+
+Real SDR hardware, a real Windows computer for the sound delay and gaps of 0.5.0, two receive channels, MAP65, calibration through the new interface.

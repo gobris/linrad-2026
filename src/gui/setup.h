@@ -319,6 +319,7 @@ static void watch_question()
     if (ask == ASK_WAIT && phase == OFF && !platform::engine_running()) {
         std::error_code e;
         fs::create_directories(P(scratch_dir()), e);
+        audio::stop();
         es = platform::create_shared();
         if (!es) {
             ask_error = "There is not enough memory.";
@@ -461,7 +462,6 @@ static void question_window()
 
 // ------------------------------------------------------------------ the input
 
-#ifdef _WIN32
 static void device_combo(const char *id, const char *none, std::vector<std::string> &v, std::string &name)
 {
     std::string shown = name.empty() ? none : name;
@@ -470,7 +470,7 @@ static void device_combo(const char *id, const char *none, std::vector<std::stri
     if (ImGui::BeginCombo(id, shown.c_str(), ImGuiComboFlags_HeightLarge)) {
         if (ImGui::IsWindowAppearing()) {
             in_devices = platform::sound_devices(false);
-            out_devices = platform::sound_devices(true);
+            out_devices = audio::outputs();
         }
         if (&v == &out_devices && ImGui::Selectable("No sound", name.empty())) name.clear();
         for (auto &s : v) {
@@ -478,12 +478,10 @@ static void device_combo(const char *id, const char *none, std::vector<std::stri
             if (ImGui::Selectable(s.c_str(), s == name)) name = s;
             ImGui::PopID();
         }
-        if (v.empty()) ImGui::TextDisabled("Windows reports no device. Connect it and try again.");
+        if (v.empty()) ImGui::TextDisabled("The system reports no device. Connect it and try again.");
         ImGui::EndCombo();
     }
 }
-
-#endif
 
 struct SourceText {
     int source;
@@ -675,27 +673,30 @@ static void input_form(GLFWwindow *win)
 static void output_form()
 {
     heading("LOUDSPEAKER OR HEADPHONES");
-#ifdef _WIN32
     device_combo("##out", "No sound", out_devices, edit.out_name);
+    edit.out_saved = false;
     if (edit.mode == DIG) text_small("WSJT-X listens to a virtual audio cable. Choose the cable here and as input in WSJT-X.");
     else text_small("For WSJT-X and similar programs, choose a virtual audio cable.");
-#endif
-    ImGui::Checkbox("Low delay", &edit.low_delay);
-    text_small("About 80 ms less delay from antenna to loudspeaker. The sound may have gaps if the computer is busy.");
-#ifndef _WIN32
-    ImGui::TextUnformatted(edit.out_saved ? "Chosen" : "No sound");
-    if (ImGui::Button("Choose the output...")) ask_hardware("Sound output", LE_TASK_DEVICE, 'B', 0);
-    if (edit.out_saved) {
-        ImGui::SameLine();
-        if (ImGui::Button("No sound")) edit.out_saved = false;
+    heading("SOUND PATH");
+    int sp = edit.original_output ? 1 : 0;
+    ImGui::RadioButton("Quick", &sp, 0);
+    ImGui::SameLine(110 * S);
+    ImGui::TextDisabled("Short transforms, played by Linrad 2026. About 0.1 to 0.4 s delay.");
+    ImGui::RadioButton("Steady", &sp, 1);
+    ImGui::SameLine(110 * S);
+    ImGui::TextDisabled("As the original Linrad. Finer spectrum, but up to some seconds of delay.");
+    edit.original_output = sp == 1;
+    text_small("Choose Steady if the sound has gaps. The number of gaps is in the status line.");
+    if (!edit.original_output) {
+        ImGui::Checkbox("Low delay", &edit.low_delay);
+        text_small("Shorter transforms still, and a smaller buffer. Coarser spectrum, and more risk of gaps.");
     }
-#endif
 }
 
 static void default_output(Settings &s)
 {
     in_devices = platform::sound_devices(false);
-    out_devices = platform::sound_devices(true);
+    out_devices = audio::outputs();
     auto has = [](const std::string &a, const char *b) { return a.find(b) != std::string::npos; };
     if (s.in_name.empty())
         for (auto &d : in_devices)
@@ -715,7 +716,7 @@ static bool same_input(const Settings &a, const Settings &b)
 {
     return a.source == b.source && a.in_name == b.in_name && a.out_name == b.out_name && a.out_saved == b.out_saved && a.iq_rate == b.iq_rate &&
            a.iq_swap == b.iq_swap && a.center_mhz == b.center_mhz && a.wav == b.wav && a.wav_iq == b.wav_iq && a.wav_swap == b.wav_swap &&
-           a.device == b.device && a.device_rate == b.device_rate && a.net_out == b.net_out && a.low_delay == b.low_delay;
+           a.device == b.device && a.device_rate == b.device_rate && a.net_out == b.net_out && a.low_delay == b.low_delay && a.original_output == b.original_output;
 }
 
 static void no_mode_for_sound(Settings &s)
@@ -751,7 +752,7 @@ static void begin_edit(bool fresh)
         copy_settings(config_dir(app.config), scratch_dir(), true);
     }
     in_devices = platform::sound_devices(false);
-    out_devices = platform::sound_devices(true);
+    out_devices = audio::outputs();
 }
 
 static void end_edit_unchanged()
@@ -1272,7 +1273,7 @@ static std::string without_paths(std::string t)
 
 static std::string diagnostics()
 {
-    std::string r = "Linrad 2026, built " __DATE__ "\n";
+    std::string r = "Linrad 2026 " LINRAD2026_VERSION ", built " __DATE__ "\n";
 #ifdef _WIN32
     r += "System: Windows, 64 bit\n";
 #else
@@ -1285,11 +1286,14 @@ static std::string diagnostics()
     if (uses_questions(st.source)) r += "Device: " + (st.device.empty() ? "none" : st.device) + "\n";
     else if (st.source == RECORDING) r += std::string("File: ") + (is_raw(st.wav) ? "Linrad recording" : st.wav_iq ? "WAV with I/Q" : "WAV with sound") + "\n";
     else if (st.source >= 0) r += "Device: " + st.in_name + (find_device(in_devices, st.in_name) < 0 ? " (not connected)" : "") + "\n";
-    r += "Sound output: " + (st.out_saved ? "chosen" : st.out_name.empty() ? "none" : st.out_name) + "\n";
+    r += "Sound output: " + (st.out_name.empty() ? std::string("none") : st.out_name) + "\n";
     if (phase == RUNNING) {
         r += "Format: " + format_text(es->rate, es->iq != 0, es->rf_channels, es->bits) + "\n";
         snprintf(b, sizeof(b), "Input level: %.0f dB of full scale%s\nSpectrum: %d points of %.2f Hz\nProcessor: %.0f%%, blanker %.0f%%\nTuned from here: %s\n", es->input_db,
                  es->input_missing ? ", no data now" : "", es->bins, es->bin_hz, es->cpu_percent, es->blanker_percent, es->tunable ? "yes" : "no");
+        r += b;
+        snprintf(b, sizeof(b), "Sound path: %s, buffer %.0f ms%s, gaps %d\n", st.original_output ? "Steady" : "Quick", 1000 * audio::delay(),
+                 st.low_delay ? ", low delay on" : "", audio::gaps());
         r += b;
         if (es->gain_step) r += "RF gain: " + std::to_string(es->gain_now) + " dB\n";
     }
@@ -1398,7 +1402,7 @@ static void other_windows()
         ImGui::TextWrapped("The receiver is Linrad by Leif \xC3\x85" "sbrink, SM5BSZ. Its signal processing is unchanged.");
         ImGui::TextWrapped("This interface and the noise filter are by TA2NC, written with the help of Claude, an AI assistant by Anthropic.");
         ImGui::TextWrapped("MIT license. The interface uses Dear ImGui, GLFW and the font Roboto. See the files that come with the program.");
-        ImGui::TextDisabled("github.com/gobris/linrad-2026");
+        ImGui::TextDisabled("Version " LINRAD2026_VERSION ", github.com/gobris/linrad-2026");
         ImGui::Separator();
         if (ImGui::Button("Close", ImVec2(100 * S, 0))) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();

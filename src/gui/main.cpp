@@ -10,6 +10,7 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl2.h"
 #include "config.h"
+#include "audio.h"
 #include "font_roboto.h"
 #include <GLFW/glfw3.h>
 #ifdef _WIN32
@@ -35,6 +36,7 @@
 static ENGINE_SHARED *es = NULL;
 enum Phase { OFF, STARTING, RUNNING, STOPPING };
 static Phase phase = OFF;
+static bool sound_restart = false;
 static bool restart_wanted = false, open_settings = false, open_wizard = false;
 static double phase_time = 0;
 static int running_mode = -1;
@@ -152,7 +154,7 @@ static bool uses_questions(int source)
 static bool set_up_engine()
 {
     in_devices = platform::sound_devices(false);
-    out_devices = platform::sound_devices(true);
+    out_devices = audio::outputs();
     int in = find_device(in_devices, st.in_name), out = find_device(out_devices, st.out_name);
     if (uses_questions(st.source)) {
         if (st.device.empty()) {
@@ -168,6 +170,7 @@ static bool set_up_engine()
         problem = st.wav.empty() ? "No recording is chosen." : "The recording can not be found. It may have been moved or deleted.";
         return false;
     }
+    audio::stop();
     es = platform::create_shared();
     if (!es) {
         problem = "There is not enough memory.";
@@ -179,8 +182,18 @@ static bool set_up_engine()
     es->in_iq = st.source == IQ_SOUND;
     es->in_swap = st.iq_swap;
     es->in_rate = st.source == IQ_SOUND ? st.iq_rate : st.source == RADIO_IF ? 48000 : 12000;
-    es->out_device = st.out_saved ? LE_SAVED_OUTPUT : out >= 0 ? out : LE_NO_SOUND;
-    if (out < 0 && !st.out_saved && !st.out_name.empty()) say("The loudspeaker \"" + st.out_name + "\" is not connected.");
+    (void)out;
+    // Normally the interface plays the sound, see audio.cpp.
+    es->out_device = LE_NO_SOUND;
+#ifdef _WIN32
+    if (st.original_output && !st.out_name.empty()) {
+        // The old list of Windows has names of at most 31 letters.
+        std::vector<std::string> old = platform::sound_devices(true);
+        for (size_t i = 0; i < old.size() && es->out_device == LE_NO_SOUND; i++)
+            if (!old[i].empty() && st.out_name.compare(0, old[i].size(), old[i]) == 0) es->out_device = (int)i;
+        if (es->out_device == LE_NO_SOUND) say("The sound output \"" + st.out_name + "\" is not connected.");
+    }
+#endif
     es->rx_mode = engine_mode[st.mode];
     es->wav_iq = st.wav_iq;
     es->wav_swap = st.wav_swap;
@@ -188,6 +201,9 @@ static bool set_up_engine()
     es->use_blanker = 1;
     es->net_out = st.net_out;
     es->low_delay = st.low_delay;
+    // Narrow CW, as for EME and beacons, wants fine resolution more than a quick sound.
+    es->fast = !st.original_output && !(st.mode == CW && st.hi[CW] - st.lo[CW] <= 100);
+    es->low_delay = st.low_delay && !st.original_output;
     es->center_hz = st.center_mhz * 1e6;
     if (is_raw(st.wav) && st.source == RECORDING) {
         // The file tells the frequency of the receiver. The note beside it also knows about a converter.
@@ -245,6 +261,29 @@ static void stop_receiver()
 }
 
 static void reset_view();
+
+// Plays the sound while the receiver runs.
+static void watch_sound()
+{
+    static bool failed = false;
+#ifdef _WIN32
+    bool own = st.original_output; // the engine plays it itself
+#else
+    bool own = false;
+#endif
+    if (phase != RUNNING || st.out_name.empty() || own) {
+        if (audio::playing()) audio::stop();
+        if (phase != RUNNING) failed = false;
+        return;
+    }
+    if (sound_restart) audio::stop(), sound_restart = false, failed = false;
+    if (audio::playing() || failed || es->audio_rate <= 0) return;
+    std::string err;
+    if (!audio::start(es, st.out_name, st.low_delay, err)) {
+        failed = true;
+        say(err);
+    }
+}
 
 static void watch_engine()
 {
@@ -1074,11 +1113,10 @@ static void io_section(float w, float gap)
     ImGui::TextDisabled("Out");
     ImGui::SameLine(36 * S);
     ImGui::PopFont();
-#ifdef _WIN32
     ImGui::SetNextItemWidth(w - 36 * S);
     std::string shown = st.out_name.empty() ? "No sound" : st.out_name;
     if (ImGui::BeginCombo("##pout", shown.c_str(), ImGuiComboFlags_HeightLarge)) {
-        if (ImGui::IsWindowAppearing()) out_devices = platform::sound_devices(true);
+        if (ImGui::IsWindowAppearing()) out_devices = audio::outputs();
         std::string pick = st.out_name;
         if (ImGui::Selectable("No sound", pick.empty())) pick.clear();
         for (auto &d : out_devices) {
@@ -1091,15 +1129,11 @@ static void io_section(float w, float gap)
             st.out_name = pick;
             st.out_saved = false;
             save_settings();
-            if (phase != OFF) start_receiver();
+            if (st.original_output && phase != OFF) start_receiver();
+            else sound_restart = true;
         }
     }
     hint("For WSJT-X, MSHV and similar programs choose a virtual audio cable, and the other end of the cable as input there");
-#else
-    ImGui::PushFont(font_small);
-    ImGui::TextWrapped("%s", st.out_saved ? "chosen in the settings" : "none");
-    ImGui::PopFont();
-#endif
 }
 
 static void side_panel()
@@ -1383,10 +1417,14 @@ static void status_line()
         snprintf(b, sizeof(b), l > -0.3f ? "Input overloaded" : "Level %.0f dB", l);
         status_item(l > -0.3f ? COL_RED : l > -3 ? COL_WARN : COL_DIM, b, "The strongest sample compared with the largest one that is possible");
         if (es->sound_peak > 0.98f) status_item(COL_WARN, "Volume too high");
+        if (audio::playing()) {
+            snprintf(b, sizeof(b), "Sound buffer %.0f ms, gaps %d", 1000 * audio::delay(), audio::gaps());
+            status_item(COL_DIM, b, "Time the sound waits between Linrad and the loudspeaker. The processing of Linrad comes on top of it");
+        }
         snprintf(b, sizeof(b), "CPU %.0f%%", es->cpu_percent);
         status_item(COL_DIM, b);
     }
-    status_item(COL_DIM, "Sound: " + (st.out_saved ? "on" : st.out_name.empty() ? "off" : st.out_name));
+    status_item(COL_DIM, "Sound: " + (st.out_name.empty() ? std::string("off") : st.out_name));
     if (st.net_out) status_item(COL_DIM, "Network: sending");
     ImGui::PopFont();
 }
@@ -1499,6 +1537,7 @@ int main(int argc, char **argv)
             ImGui_ImplOpenGL2_CreateFontsTexture();
         }
         watch_engine();
+        watch_sound();
         watch_question();
         // Volume, colours and so on are saved a little later than changed.
         static double saved = 0;

@@ -791,6 +791,8 @@ while(!kill_all_flag &&
   if(thread_command_flag[THREAD_RX_OUTPUT] == THRFLAG_KILL)goto exit2;
   while(daout_px != daout_py)
     {
+// Linrad 2026: the interface plays the sound.
+    if(modern_engine)modern_audio_out(&daout[daout_py],snd[RXDA].block_bytes);
     if(wav_write_flag != 0)
       {
       if(wavfile_squelch_flag == 0 || squelch_on)
