@@ -276,7 +276,8 @@ else
 // Called when the frequency window is set up.
 void modern_engine_frequency(void)
 {
-if(diskread_flag >= 2)return;
+// A recording without its own frequency gets the one the user gave.
+if(diskread_flag >= 2 && (freq_from_file || es->center_hz <= 0))return;
 if(hardware_tunes())
   {
   if(es->center_hz > 0)fg.passband_center=receiver_mhz(es->center_hz);
@@ -354,8 +355,9 @@ es->spectrum_seq++;
 static void engine_controls(void)
 {
 static uint32_t tune=0, filter=0, audio=0, iq=0, center=0, gain=0;
-static int old_digital=-1;
-int i;
+static int old_digital=-1, old_agc=-1, old_blanker=-1;
+static float old_level=-1;
+int i, k;
 if(old_digital == -1)
   {
   tune=es->tune_seq-1;
@@ -383,14 +385,21 @@ if(i != modern_filter)
   }
 engine_volume=es->volume;
 // The memory for the AGC is there from the start, see below.
+// Only when changed here, so the original windows can change them too.
 // FM has no AGC, and no memory for it.
-bg.agc_flag=(rx_mode != MODE_FM && es->digital == 0 && es->agc != 0) ? 1 : 0;
+k=(rx_mode != MODE_FM && es->digital == 0 && es->agc != 0) ? 1 : 0;
+if(k != old_agc)bg.agc_flag=k;
+old_agc=k;
 if(genparm[SECOND_FFT_ENABLE] != 0)
   {
-  hg.stupid_bln_mode=es->blanker ? 1 : 0;
+  k=es->blanker ? 1 : 0;
+  if(k != old_blanker)hg.stupid_bln_mode=k;
+  old_blanker=k;
 // Do not disturb unlock_blanker().
-  if(blanker_factor <= 0 && es->blanker_level >= 2 && es->blanker_level <= 1000)
+  if(blanker_factor <= 0 && es->blanker_level >= 2 && es->blanker_level <= 1000 &&
+                                       es->blanker_level != old_level)
                                      hg.stupid_bln_factor=es->blanker_level;
+  old_level=es->blanker_level;
   }
 engine_agc();
 if(filter != es->filter_seq)
@@ -442,6 +451,87 @@ if(iq != es->iq_rec_seq)
 if(diskread_flag >= 2)diskread_pause_flag=es->pause ? 1 : 0;
 }
 
+// The windows of the original program.
+static void engine_windows(void)
+{
+static double t=0;
+static int32_t old[LE_WINDOWS][5];
+static int olds=-1;
+static uint32_t mouse=0;
+int i, n, k, x1, x2, y1, y2;
+n=0;
+for(i=0; i<no_of_scro && n<LE_WINDOWS; i++)
+  {
+  k=scro[i].no;
+  if(k <= 0 || k > 31)continue;
+  es->window[n][0]=k;
+  es->window[n][1]=scro[i].x1;
+  es->window[n][2]=scro[i].y1;
+  es->window[n][3]=scro[i].x2;
+  es->window[n][4]=scro[i].y2;
+  n++;
+  }
+if(n != olds || memcmp(old,(void*)es->window,(size_t)n*sizeof(old[0])) != 0)
+  {
+  memcpy(old,(void*)es->window,(size_t)n*sizeof(old[0]));
+  olds=n;
+  es->windows=n;
+  es->windows_seq++;
+  }
+// The mouse, as the platform code would set it.
+if(mouse != es->mouse_seq)
+  {
+  mouse=es->mouse_seq;
+  new_mouse_x=es->mouse_x;
+  new_mouse_y=es->mouse_y;
+  if(new_mouse_x < 0)new_mouse_x=0;
+  if(new_mouse_y < 0)new_mouse_y=0;
+  if(new_mouse_x >= screen_width)new_mouse_x=screen_width-1;
+  if(new_mouse_y >= screen_height)new_mouse_y=screen_height-1;
+  new_lbutton_state=es->mouse_button == 1;
+  new_rbutton_state=es->mouse_button == 2;
+#if(OSNUM == OSNUM_WINDOWS)
+// As the message loop of the Windows version does.
+  if( thread_status_flag[THREAD_SCREEN] == THRFLAG_SEM_WAIT ||
+      thread_status_flag[THREAD_SCREEN] == THRFLAG_ACTIVE ||
+      thread_status_flag[THREAD_SCREEN] == THRFLAG_IDLE)
+    {
+    lir_move_mouse_cursor();
+    check_mouse_actions();
+    }
+#else
+  lir_set_event(EVENT_MOUSE);
+#endif
+  }
+// Numbers typed into an original window. The interface sends only what
+// is needed for that, so no key can leave the receive mode.
+while(es->task == LE_TASK_RECEIVE && es->key_read != es->key_written)
+  {
+  store_in_kbdbuf((int)es->key[es->key_read&255]);
+  es->key_read++;
+  }
+if(es->windows_wanted == 0 || current_time()-t < 0.08)return;
+t=current_time();
+for(i=0; i<n; i++)
+  {
+  k=es->window[i][0];
+  if( (es->windows_wanted&(1U<<k)) == 0)continue;
+  x1=es->window[i][1];
+  y1=es->window[i][2];
+  x2=es->window[i][3];
+  y2=es->window[i][4];
+  if(x1 < 0)x1=0;
+  if(y1 < 0)y1=0;
+  if(x2 >= screen_width)x2=screen_width-1;
+  if(y2 >= screen_height)y2=screen_height-1;
+  if(x2 >= LE_SCREEN_W)x2=LE_SCREEN_W-1;
+  if(y2 >= LE_SCREEN_H)y2=LE_SCREEN_H-1;
+  if(x2 < x1 || y2 < y1)continue;
+  modern_read_screen(x1,y1,x2,y2,(unsigned int*)es->screen,LE_SCREEN_W);
+  }
+es->screen_seq++;
+}
+
 static void engine_work(void)
 {
 uint32_t gui;
@@ -477,6 +567,9 @@ while(!kill_all_flag)
   es->state=LE_RUNNING;
   ampinfo_flag=1;
   engine_controls();
+  engine_windows();
+  es->agc_now=bg.agc_flag != 0;
+  es->blanker_now=genparm[SECOND_FFT_ENABLE] != 0 && hg.stupid_bln_mode != 0;
   if(latest_wg_spectrum != shown && current_time()-spectrum_time > 0.03)
     {
     shown=latest_wg_spectrum;

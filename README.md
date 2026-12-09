@@ -76,6 +76,12 @@ The filter can be set with the buttons, by dragging its edges in the spectrum, o
 
 **DIG** is for WSJT-X and similar programs. The sound is flat and has constant gain, and the noise filter and the blanker are off. Use a virtual audio cable as sound output. With a synthetic FT8 recording, the sound gave 7.0 decodes per period, compared with 7.2 without Linrad.
 
+## The original windows
+
+**View > Original windows** opens the windows of the original Linrad next to the new display: baseband, high resolution and blanker, S-meter, coherent and oscilloscope, frequency control, and AFC, polarization and EME when they are in use. They are drawn by Linrad itself and work as in the original: buttons can be clicked, and numbers typed where the original asks for them. Changes of AGC and blanker there also appear in the panel. Only digits, point, sign, Enter and the correction keys are passed on, so no key can leave the receive mode by mistake.
+
+![Original windows](docs/images/original-windows.png)
+
 ## Noise filter
 
 | Setting | Use |

@@ -35,7 +35,7 @@ $(EXE): $(OBJ)
 	@mkdir -p $(dir $@)
 	$(CXX) -s -o $@ $(OBJ) $(LIBS)
 
-$(OUT)/%.o: %.cpp src/gui/platform.h src/gui/config.h src/gui/setup.h src/engine/engine_shared.h src/gui/gui.mk
+$(OUT)/%.o: %.cpp src/gui/platform.h src/gui/config.h src/gui/setup.h src/gui/classic.h src/engine/engine_shared.h src/gui/gui.mk
 	@mkdir -p $(OUT)
 	$(CXX) -std=c++17 -O2 -Wall $(INC) $(DEFS) -c $< -o $@
 

@@ -9,7 +9,10 @@
 #include <stdint.h>
 
 #define LE_MAGIC 0x4c523236
-#define LE_VERSION 3
+#define LE_VERSION 5
+#define LE_SCREEN_W 1600
+#define LE_SCREEN_H 1000
+#define LE_WINDOWS 24
 #define LE_MAX_BINS 262144
 
 #define LE_SOURCE_SOUND 1
@@ -91,6 +94,8 @@ volatile float sound_peak;       // largest sample, 1=full scale
 volatile float cpu_percent;
 volatile float blanker_percent;
 volatile double tuned_hz;        // the middle of the filter, from bin 0
+volatile int32_t agc_now;         // as it is, also after a change in an original window
+volatile int32_t blanker_now;
 volatile float input_db;         // largest sample, 0=full scale
 volatile int32_t rate;           // samples per second as used
 volatile int32_t iq;             // 1 if the input is I/Q
@@ -110,6 +115,19 @@ char question[8192];
 volatile uint32_t key_written;   // by the interface
 volatile uint32_t key_read;      // by the engine
 uint32_t key[256];
+// The windows of the original program. The engine draws them on a screen
+// that is not shown, and copies those that are wanted here.
+volatile uint32_t windows_wanted;  // bit n for the window type n, by the interface
+volatile uint32_t windows_seq;     // counts up when the list has changed
+volatile int32_t windows;
+int32_t window[LE_WINDOWS][5];     // type, x1, y1, x2, y2 on that screen
+volatile uint32_t screen_seq;      // counts up after a copy
+uint32_t screen[LE_SCREEN_W*LE_SCREEN_H];   // RGBA
+// Mouse on such a window, by the interface. button: 0 none, 1 left, 2 right
+volatile uint32_t mouse_seq;
+volatile int32_t mouse_x;
+volatile int32_t mouse_y;
+volatile int32_t mouse_button;
 volatile uint32_t spectrum_seq;  // odd while the engine writes
 float spectrum_db[LE_MAX_BINS];
 }ENGINE_SHARED;

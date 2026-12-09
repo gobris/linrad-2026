@@ -51,6 +51,24 @@ void thread_lir_server(void);
 
 static DCB old_serDCB;
 char serport_name[]="\\\\.\\COM\0\0\0\0";
+// RGBA copy of part of the screen, for the engine.
+void modern_read_screen(int x1, int y1, int x2, int y2, unsigned int *dst, int stride)
+{
+int x, y;
+unsigned int col[256];
+RGBQUAD q[256];
+memset(q,0,sizeof(q));
+GetDIBColorTable(memory_hdc,0,256,q);
+for(x=0; x<256; x++)col[x]=q[x].rgbRed|(q[x].rgbGreen<<8)|(q[x].rgbBlue<<16)|0xff000000U;
+for(y=y1; y<=y2; y++)
+  {
+  for(x=x1; x<=x2; x++)
+    {
+    dst[y*stride+x]=col[mempix[x+(screen_height-y)*screen_width]];
+    }
+  }
+}
+
 int first_mempix_copy;
 int last_mempix_copy;
 char first_mempix_flag;

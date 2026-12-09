@@ -51,6 +51,7 @@ struct Settings {
     float volume = 50;
     bool mute = false;
     int palette = 0, speed = 1, average = 1;
+    unsigned windows = 0; // original windows that are open, bit n for type n
     bool peak = false, auto_level = true;
     float floor_db = 40, range_db = 60;
     int pitch = 700;
@@ -158,6 +159,7 @@ static std::string settings_text(const Settings &s)
     n("floor", s.floor_db);
     n("range", s.range_db);
     n("pitch", s.pitch);
+    n("windows", s.windows);
     return r;
 }
 
@@ -208,6 +210,7 @@ static Settings read_settings(const std::string &dir)
     s.floor_db = (float)num("floor", 40, -50, 200);
     s.range_db = (float)num("range", 60, 10, 150);
     s.pitch = (int)num("pitch", 700, 200, 1500);
+    s.windows = (unsigned)num("windows", 0, 0, 4294967295.0);
     return s;
 }
 

@@ -62,6 +62,35 @@ unsigned int pixel;
 short int flag;
 float total;
 }PIXINFO;
+
+// RGBA copy of part of the screen, for the engine.
+void modern_read_screen(int x1, int y1, int x2, int y2, unsigned int *dst, int stride)
+{
+int x, y;
+unsigned char *p;
+unsigned short int s;
+for(y=y1; y<=y2; y++)
+  {
+  for(x=x1; x<=x2; x++)
+    {
+    if(color_depth >= 24)
+      {
+      p=&mempix_char[4*(y*screen_width+x)];
+      dst[y*stride+x]=p[2]|(p[1]<<8)|(p[0]<<16)|0xff000000U;
+      }
+    else if(color_depth == 16)
+      {
+      s=mempix_shi[y*screen_width+x];
+      dst[y*stride+x]=((s>>11)<<3)|(((s>>5)&63)<<10)|((s&31)<<19)|0xff000000U;
+      }
+    else
+      {
+      dst[y*stride+x]=0xff404040U;
+      }
+    }
+  }
+}
+
 /*
 int first_mempix_copy;
 int last_mempix_copy;

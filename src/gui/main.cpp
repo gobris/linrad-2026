@@ -1014,6 +1014,7 @@ static void graphs()
 }
 
 #include "setup.h"
+#include "classic.h"
 
 static void use_task(const Task &t)
 {
@@ -1334,6 +1335,11 @@ static void menu_bar(GLFWwindow *win)
         ImGui::MenuItem("Hold peaks", NULL, &st.peak);
         ImGui::MenuItem("Automatic level", NULL, &st.auto_level);
         ImGui::Separator();
+        if (ImGui::BeginMenu("Original windows")) {
+            classic_menu();
+            ImGui::EndMenu();
+        }
+        ImGui::Separator();
         static const char *ln[3] = {"Basic", "Advanced", "Expert"};
         for (int i = 0; i < 3; i++)
             if (ImGui::MenuItem(ln[i], NULL, app.level == i)) app.level = i, save_program();
@@ -1407,7 +1413,7 @@ static void window(GLFWwindow *win)
     side_panel();
     ImGui::EndChild();
     status_line();
-    if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId)) {
+    if (!ImGui::GetIO().WantTextInput && !classic_focus && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId)) {
         if (ImGui::IsKeyPressed(ImGuiKey_Space, false) && !ImGui::GetIO().NavVisible) phase == OFF ? start_receiver() : stop_receiver();
         if (ImGui::IsKeyPressed(ImGuiKey_M, false)) st.mute = !st.mute, send_controls();
         if (ImGui::IsKeyPressed(ImGuiKey_F, false) && phase == RUNNING && !radio()) show_frequency = true;
@@ -1415,6 +1421,7 @@ static void window(GLFWwindow *win)
         int dir = ImGui::IsKeyPressed(ImGuiKey_RightArrow) - ImGui::IsKeyPressed(ImGuiKey_LeftArrow);
         if (dir && !ImGui::GetIO().NavVisible && !radio()) tune(std::floor(st.dial_hz / app.step + 0.5) * app.step + dir * app.step);
     }
+    classic_draw();
     settings_window(win);
     wizard(win);
     parameter_window();
