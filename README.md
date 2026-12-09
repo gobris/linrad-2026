@@ -70,6 +70,10 @@ Choose in the menu **View**.
 
 With an SDR receiver that Linrad can tune, a frequency outside of the band moves the receiver there.
 
+The filter can be set with the buttons, by dragging its edges in the spectrum, or by typing the lower and upper edge in the panel. The panel also shows the input with its format, and lets you change the sound output.
+
+**Delay.** Measured under Wine with virtual soundcards, from the radio sound to the loudspeaker: 0.28 to 0.44 s in normal use, and 0.26 to 0.28 s with **Low delay** in the settings. Most of it comes from the buffers that let Linrad run without gaps. On a real Windows computer the numbers may differ.
+
 **DIG** is for WSJT-X and similar programs. The sound is flat and has constant gain, and the noise filter and the blanker are off. Use a virtual audio cable as sound output. With a synthetic FT8 recording, the sound gave 7.0 decodes per period, compared with 7.2 without Linrad.
 
 ## Noise filter

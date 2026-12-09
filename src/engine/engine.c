@@ -383,7 +383,8 @@ if(i != modern_filter)
   }
 engine_volume=es->volume;
 // The memory for the AGC is there from the start, see below.
-bg.agc_flag=(es->digital == 0 && es->agc != 0) ? 1 : 0;
+// FM has no AGC, and no memory for it.
+bg.agc_flag=(rx_mode != MODE_FM && es->digital == 0 && es->agc != 0) ? 1 : 0;
 if(genparm[SECOND_FFT_ENABLE] != 0)
   {
   hg.stupid_bln_mode=es->blanker ? 1 : 0;
@@ -691,6 +692,7 @@ i=(fft1_n-4)&0xfffe;
 if(genparm[FIRST_BCKFFT_ATT_N] > i)genparm[FIRST_BCKFFT_ATT_N]=i;
 if(genparm[SECOND_FFT_ENABLE] != 0 && genparm[SECOND_FFT_ATT_N] > fft2_n-2)
                                       genparm[SECOND_FFT_ATT_N]=fft2_n-2;
+if(es->low_delay)genparm[OUTPUT_DELAY_MARGIN]=20;
 for(i=0; i<MAX_GENPARM; i++)normal[i]=genparm[i];
 expert_changes();
 get_wideband_sizes();
@@ -907,7 +909,7 @@ void modern_engine_baseband(void)
 bg.filter_flat=es->filter_half;
 bg.filter_curv=es->filter_curve;
 bg.bfo_freq=es->bfo_hz;
-bg.agc_flag=1;
+bg.agc_flag=rx_mode == MODE_FM ? 0 : 1;
 bg.output_gain=rx_mode == MODE_FM ? 5 : 5000;
 }
 

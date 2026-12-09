@@ -9,7 +9,7 @@
 #include <stdint.h>
 
 #define LE_MAGIC 0x4c523236
-#define LE_VERSION 2
+#define LE_VERSION 3
 #define LE_MAX_BINS 262144
 
 #define LE_SOURCE_SOUND 1
@@ -48,7 +48,8 @@ int32_t wav_repeat;
 int32_t use_blanker;       // the second FFT and the noise blanker
 int32_t in_swap;           // swap I and Q of a soundcard
 int32_t afc;               // follow a drifting carrier, for weak CW
-int32_t net_out;           // send to MAP65 and others as set up before
+int32_t net_out;
+int32_t low_delay;         // small output margin, less delay and more risk of gaps           // send to MAP65 and others as set up before
 double center_hz;          // frequency in the middle of I/Q data
 char wav_path[1024];
 // ---- changed by the interface at any time ----

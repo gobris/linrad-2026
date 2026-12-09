@@ -187,6 +187,7 @@ static bool set_up_engine()
     es->wav_repeat = 1;
     es->use_blanker = 1;
     es->net_out = st.net_out;
+    es->low_delay = st.low_delay;
     es->center_hz = st.center_mhz * 1e6;
     if (is_raw(st.wav) && st.source == RECORDING) {
         // The file tells the frequency of the receiver. The note beside it also knows about a converter.
@@ -1053,6 +1054,53 @@ static void recording_note(const char *name, bool sound)
 
 // -------------------------------------------------------------- side panel
 
+// What comes in and where it goes.
+static void io_section(float w, float gap)
+{
+    (void)gap;
+    heading("INPUT AND OUTPUT");
+    std::string in = st.source == RECORDING ? st.wav.substr(st.wav.find_last_of("/\\") + 1) : st.source < 0 ? "" : uses_questions(st.source) ? st.device : st.in_name;
+    ImGui::PushFont(font_small);
+    ImGui::TextDisabled("In");
+    ImGui::SameLine(36 * S);
+    ImGui::BeginGroup();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - 36 * S);
+    ImGui::TextUnformatted(in.empty() ? "not chosen" : in.c_str());
+    if (phase == RUNNING) ImGui::TextDisabled("%s", format_text(es->rate, es->iq != 0, es->rf_channels, es->bits).c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::EndGroup();
+    ImGui::Spacing();
+    ImGui::TextDisabled("Out");
+    ImGui::SameLine(36 * S);
+    ImGui::PopFont();
+#ifdef _WIN32
+    ImGui::SetNextItemWidth(w - 36 * S);
+    std::string shown = st.out_name.empty() ? "No sound" : st.out_name;
+    if (ImGui::BeginCombo("##pout", shown.c_str(), ImGuiComboFlags_HeightLarge)) {
+        if (ImGui::IsWindowAppearing()) out_devices = platform::sound_devices(true);
+        std::string pick = st.out_name;
+        if (ImGui::Selectable("No sound", pick.empty())) pick.clear();
+        for (auto &d : out_devices) {
+            ImGui::PushID(&d);
+            if (ImGui::Selectable(d.c_str(), d == st.out_name)) pick = d;
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+        if (pick != st.out_name) {
+            st.out_name = pick;
+            st.out_saved = false;
+            save_settings();
+            if (phase != OFF) start_receiver();
+        }
+    }
+    hint("For WSJT-X, MSHV and similar programs choose a virtual audio cable, and the other end of the cable as input there");
+#else
+    ImGui::PushFont(font_small);
+    ImGui::TextWrapped("%s", st.out_saved ? "chosen in the settings" : "none");
+    ImGui::PopFont();
+#endif
+}
+
 static void side_panel()
 {
     float w = ImGui::GetContentRegionAvail().x, gap = 4 * S;
@@ -1062,6 +1110,7 @@ static void side_panel()
         config_menu();
         ImGui::EndCombo();
     }
+    io_section(w, gap);
     heading("FILTER");
     struct P { const char *n; float lo, hi; };
     static const P presets[MODES][4] = {
@@ -1077,8 +1126,32 @@ static void side_panel()
         if (toggle(a.n, st.lo[st.mode] == a.lo && st.hi[st.mode] == a.hi, q)) set_filter(a.lo, a.hi), save_settings();
         if (i < 3) ImGui::SameLine(0, gap);
     }
-    ImGui::TextDisabled("%.0f Hz wide, %.0f to %.0f", st.hi[st.mode] - st.lo[st.mode], st.lo[st.mode], st.hi[st.mode]);
-    hint("Drag the edges of the blue field in the spectrum to change the filter");
+    {
+        // Free values. In LSB the numbers are below the dial, so they are shown as positive.
+        bool lsb = st.mode == LSB;
+        float lo = lsb ? -st.hi[st.mode] : st.lo[st.mode], hi = lsb ? -st.lo[st.mode] : st.hi[st.mode], wd = hi - lo;
+        float third = (w - 2 * gap) / 3;
+        bool c = false;
+        ImGui::SetNextItemWidth(third);
+        c |= ImGui::DragFloat("##flo", &lo, 5, -8000, 8000, "From %.0f");
+        hint("Lower edge of the filter in Hz from the dial frequency. Drag or double click and type");
+        ImGui::SameLine(0, gap);
+        ImGui::SetNextItemWidth(third);
+        c |= ImGui::DragFloat("##fhi", &hi, 5, -8000, 8000, "To %.0f");
+        hint("Upper edge of the filter in Hz from the dial frequency");
+        ImGui::SameLine(0, gap);
+        ImGui::SetNextItemWidth(third);
+        if (ImGui::DragFloat("##fwd", &wd, 5, 10, 16000, "%.0f Hz")) {
+            float m = 0.5f * (lo + hi);
+            lo = m - 0.5f * wd, hi = m + 0.5f * wd, c = true;
+        }
+        hint("Width. The middle stays where it is");
+        if (c && hi - lo >= 30) {
+            if (lsb) set_filter(-hi, -lo);
+            else set_filter(lo, hi);
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit()) save_settings();
+    }
     if (st.mode == CW) {
         ImGui::SetNextItemWidth(w);
         if (ImGui::SliderInt("##pitch", &st.pitch, 300, 1200, "Tone %d Hz")) {

@@ -679,7 +679,10 @@ static void output_form()
     device_combo("##out", "No sound", out_devices, edit.out_name);
     if (edit.mode == DIG) text_small("WSJT-X listens to a virtual audio cable. Choose the cable here and as input in WSJT-X.");
     else text_small("For WSJT-X and similar programs, choose a virtual audio cable.");
-#else
+#endif
+    ImGui::Checkbox("Low delay", &edit.low_delay);
+    text_small("About 80 ms less delay from antenna to loudspeaker. The sound may have gaps if the computer is busy.");
+#ifndef _WIN32
     ImGui::TextUnformatted(edit.out_saved ? "Chosen" : "No sound");
     if (ImGui::Button("Choose the output...")) ask_hardware("Sound output", LE_TASK_DEVICE, 'B', 0);
     if (edit.out_saved) {
@@ -712,7 +715,7 @@ static bool same_input(const Settings &a, const Settings &b)
 {
     return a.source == b.source && a.in_name == b.in_name && a.out_name == b.out_name && a.out_saved == b.out_saved && a.iq_rate == b.iq_rate &&
            a.iq_swap == b.iq_swap && a.center_mhz == b.center_mhz && a.wav == b.wav && a.wav_iq == b.wav_iq && a.wav_swap == b.wav_swap &&
-           a.device == b.device && a.device_rate == b.device_rate && a.net_out == b.net_out;
+           a.device == b.device && a.device_rate == b.device_rate && a.net_out == b.net_out && a.low_delay == b.low_delay;
 }
 
 static void no_mode_for_sound(Settings &s)
