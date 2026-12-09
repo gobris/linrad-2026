@@ -3322,6 +3322,7 @@ bg_expand_b=genparm[AMPLITUDE_EXPAND_EXPONENT]/bg_amplimit;
 bg_expand_a=bg_amplimit/(exp(bg_expand_b*bg_amplimit)-1);
 bg_maxamp=0;
 bg_amp_indicator_y=bg_y0-3;
+if(modern_engine)modern_engine_fft3();
 // Set up all the variables that depend on the window parameters.
 bg_first_xpixel=bg.xleft+4*text_width;
 bg_last_xpixel=bg.xright-2*text_width;

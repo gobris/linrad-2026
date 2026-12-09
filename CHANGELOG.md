@@ -2,6 +2,37 @@
 
 Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
 
+## 0.6.0 (2026-12-09)
+
+**Problem:** on a real Windows computer the sound still came 3 to 4 s after the picture, with Quick as well as with Steady.
+
+**Causes, found with the new delay diagnostics:**
+1. **The second FFT was not emptied.** Linrad 2026 always turns the second FFT on (for the noise filter and the blanker). When it is on, the original loop gave the mixer one second transform per pass (`if` in `wcw.c`), while for the first FFT it gives all that wait (`while`). With the original long transforms (0.68 s) one per pass was enough. With the short transforms of Quick they came faster than they were used, and the delay grew by seconds within a minute. Under Wine it went from 1.3 s to 3.9 s in a minute.
+2. **The third FFT was still long.** Its size follows the "bandwidth" of the baseband window (5.6 Hz in older settings) and the width of that window in pixels, which made blocks of 0.17 to 0.7 s.
+3. **Steady is long by design:** in a Steady test 1.2 to 1.5 s waited between the FFTs, 0.7 s in the third FFT and 1.1 to 1.3 s in the sound buffers of Windows, 3.1 to 3.8 s together.
+
+**Fixes:**
+- `wcw.c`: the waiting second transforms are all given to the mixer, as for the first FFT. Only the order of the work changes, not the signal processing.
+- Quick: the third FFT gets blocks of about 50 ms (25 ms with Low delay), resolution 20 Hz (40 Hz). Steady keeps the fine resolution, and goes back to it if a Quick start changed it.
+- Device names: a name saved from the older list of Windows (cut at 31 letters) is found again, no more "(not connected)".
+
+**New: Help > Delay diagnostics.**
+- **Measure** adds a tone that goes on and off in a random pattern to the input, at the frequency that is listened to, for 4 s (8 s with long transforms). The pattern is found in the sound by frequency and time, so AGC, clipping and noise do not matter. The result shows the delay in the engine and in the player or sound card separately.
+- **Parts**: what waits where, as the original Linrad counts it on its own timing screen (`make_timing_info`), once a second.
+- **Copy report** copies it with the other diagnostics.
+
+**Measured (Linux, file input, engine and player):**
+
+| | Before | After |
+|---|---|---|
+| Quick | 0.74 s, growing with the blanker on | 0.18 s |
+| Quick with Low delay | | 0.08 s |
+| Steady (without the Windows sound buffers) | 0.73 s | 0.73 s |
+
+Under Wine with virtual sound cards, Quick measured 0.61 to 0.65 s, of which the player buffer was 0.26 to 0.28 s, because Wine delivers the input unevenly. The test checks itself: 0.4 s more queue gives 0.39 to 0.40 s more measured delay, with AGC on or off. **Not working yet:** with Steady under Wine the test does not find its tone, because Wine plays the original output unevenly; the parts are shown.
+
+The tone is added to the input data inside the program, so delays before that (the antenna side, the converters of the sound card) are not in the result.
+
 ## 0.5.0 — 2026-12-09
 
 **Problem:** On a real Windows computer the sound came 2 to 3 seconds after the picture (reported with a Plantronics headset, radio sound at 12 kHz). Under Wine, where it was tested, it was 0.3 to 0.45 s, so it was not seen before.

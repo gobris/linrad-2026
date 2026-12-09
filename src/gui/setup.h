@@ -1271,6 +1271,130 @@ static std::string without_paths(std::string t)
     return r;
 }
 
+// ------------------------------------------------------------ delay diagnostics
+
+static bool show_delay = false;
+
+struct DelayPart {
+    const char *name;
+    float ms;
+    const char *explain;
+};
+
+static std::vector<DelayPart> delay_parts()
+{
+    std::vector<DelayPart> v;
+    if (phase != RUNNING || !es) return v;
+    static const char *name[LE_DELAY_PARTS] = {"Input", "First FFT", "Between the FFTs", "Second FFT", "Before the third FFT", "Third FFT",
+                                               "Baseband", "Sound buffer", "Sound card"};
+    static const char *explain[LE_DELAY_PARTS] = {
+        "Input that has come but is not yet transformed.",
+        "First transforms that wait to be used.",
+        "Back transformed data that waits for the second FFT.",
+        "Second transforms that wait to be used.",
+        "Signal of the chosen frequency that waits for the third FFT.",
+        "Third transforms that wait.",
+        "Sound in the baseband, before the filters and the AGC are done.",
+        "Sound made but not yet given to the output.",
+        "Sound given to the sound card of the original output and not yet played."};
+    for (int i = 0; i < LE_DELAY_PARTS; i++) v.push_back({name[i], es->d_part[i], explain[i]});
+    if (!st.original_output) v.push_back({"Player", es->d_out_queue, "The buffer of the player in Linrad 2026 and of the driver."});
+    return v;
+}
+
+static std::string delay_report()
+{
+    std::string r;
+    char b[300];
+    if (phase != RUNNING || !es) return "Delay: the receiver is not running\n";
+    snprintf(b, sizeof(b), "Sound path: %s%s, output %d Hz\n", st.original_output ? "Steady" : "Quick", st.low_delay && !st.original_output ? ", low delay" : "",
+             es->d_out_rate);
+    r += b;
+    if (es->d_test == 3)
+        snprintf(b, sizeof(b), "Delay measured: %.0f ms = engine %.0f + queue %.0f (match %.2f)\n", es->d_measured, es->d_engine, es->d_queue_avg, es->d_match);
+    else if (es->d_test == 4) snprintf(b, sizeof(b), "Delay measured: test not found in the sound (match %.2f)\n", es->d_match);
+    else snprintf(b, sizeof(b), "Delay measured: no test made\n");
+    r += b;
+    float sum = 0;
+    for (auto &p : delay_parts()) {
+        snprintf(b, sizeof(b), "  %-20s %6.0f ms\n", p.name, p.ms);
+        r += b;
+        sum += p.ms;
+    }
+    snprintf(b, sizeof(b), "  %-20s %6.0f ms\n", "Sum of the parts", sum);
+    r += b;
+    if (st.original_output) snprintf(b, sizeof(b), "Original output: %d buffers of %d frames\n", es->d_out_blocks, es->d_out_block);
+    else snprintf(b, sizeof(b), "Player: buffer %.0f ms, driver %.0f ms, gaps %d\n", 1000 * audio::delay(), es->player_ms, audio::gaps());
+    r += b;
+    return r;
+}
+
+static std::string diagnostics();
+static void delay_window()
+{
+    if (!show_delay) return;
+    ImGui::SetNextWindowSize(ImVec2(520 * S, 0), ImGuiCond_Appearing);
+    if (!ImGui::Begin("Delay diagnostics", &show_delay, ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End();
+        return;
+    }
+    if (phase != RUNNING || !es) {
+        ImGui::TextWrapped("Start the receiver to see the delay.");
+        ImGui::End();
+        return;
+    }
+    ImGui::TextDisabled("FROM THE INPUT TO THE LOUDSPEAKER");
+    bool busy = es->d_test == 1 || es->d_test == 2;
+    ImGui::BeginDisabled(busy);
+    if (ImGui::Button(busy ? "Measuring..." : "Measure", ImVec2(130 * S, 0))) es->d_test = 1;
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (busy) ImGui::TextUnformatted("You hear beeps for some seconds. The result comes some seconds later.");
+    else if (es->d_test == 3) ImGui::Text("%.0f ms = engine %.0f + %s %.0f   (match %.2f)", es->d_measured, es->d_engine,
+                                          st.original_output ? "sound card" : "player", es->d_queue_avg, es->d_match);
+    else if (es->d_test == 4) ImGui::TextColored(ImColor(COL_WARN), "The beeps were not found in the sound (match %.2f)", es->d_match);
+    else ImGui::TextDisabled("Not measured yet");
+    text_small("Measure adds beeps that go on and off in a known pattern to the input, at the frequency you listen to, and finds the "
+               "pattern in the sound when it is played. AGC and noise do not matter. Keep the volume up and the sound not muted. "
+               "Not counted: the converters of the sound card and the USB, usually 10 to 40 ms together.");
+    ImGui::Spacing();
+    ImGui::TextDisabled("PARTS");
+    float sum = 0;
+    if (ImGui::BeginTable("parts", 2, ImGuiTableFlags_SizingStretchProp)) {
+        for (auto &p : delay_parts()) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(p.name);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", p.explain);
+            ImGui::TableNextColumn();
+            ImGui::Text("%6.0f ms", p.ms);
+            sum += p.ms;
+        }
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::TextDisabled("Sum");
+        ImGui::TableNextColumn();
+        ImGui::TextDisabled("%6.0f ms", sum);
+        ImGui::EndTable();
+    }
+    ImGui::Text("Least for the transforms %.0f ms, extra kept by Linrad %.0f ms", es->d_least, es->d_margin);
+    ImGui::Text("Blocks: input %.0f, FFT1 %.0f, FFT2 %.0f, FFT3 %.0f ms", es->d_in_block, es->d_fft1, es->d_fft2, es->d_fft3);
+    text_small("What waits in each place, as the original Linrad counts it, once a second. Hold the mouse on a part to see what it is. "
+               "If the measured delay is much larger than the sum, the sound waits somewhere that is not counted.");
+    ImGui::Spacing();
+    ImGui::TextDisabled("SOUND PATH");
+    if (st.original_output) ImGui::Text("Steady: %d buffers of %.0f ms", es->d_out_blocks, es->d_out_rate > 0 ? 1000.0f * es->d_out_block / es->d_out_rate : 0.0f);
+    else ImGui::Text("Quick: buffer %.0f ms, driver %.0f ms, gaps %d", 1000 * audio::delay(), es->player_ms, audio::gaps());
+    ImGui::Spacing();
+    if (ImGui::Button("Copy report")) {
+        ImGui::SetClipboardText(diagnostics().c_str());
+        say("The report is copied. Paste it into a message.");
+    }
+    ImGui::SameLine();
+    text_small("Copies this with the other diagnostics.");
+    ImGui::End();
+}
+
 static std::string diagnostics()
 {
     std::string r = "Linrad 2026 " LINRAD2026_VERSION ", built " __DATE__ "\n";
@@ -1292,9 +1416,7 @@ static std::string diagnostics()
         snprintf(b, sizeof(b), "Input level: %.0f dB of full scale%s\nSpectrum: %d points of %.2f Hz\nProcessor: %.0f%%, blanker %.0f%%\nTuned from here: %s\n", es->input_db,
                  es->input_missing ? ", no data now" : "", es->bins, es->bin_hz, es->cpu_percent, es->blanker_percent, es->tunable ? "yes" : "no");
         r += b;
-        snprintf(b, sizeof(b), "Sound path: %s, buffer %.0f ms%s, gaps %d\n", st.original_output ? "Steady" : "Quick", 1000 * audio::delay(),
-                 st.low_delay ? ", low delay on" : "", audio::gaps());
-        r += b;
+        r += delay_report();
         if (es->gain_step) r += "RF gain: " + std::to_string(es->gain_now) + " dB\n";
     }
     snprintf(b, sizeof(b), "Mode: %s, %.6f MHz, filter %.0f to %.0f Hz\nAGC %d (%d %d %d), noise filter %d, blanker %d (%.0f)\nSwap I and Q: %s\n", mode_name[st.mode],
@@ -1330,6 +1452,7 @@ static bool show_about = false, show_help = false, show_frequency = false;
 
 static void other_windows()
 {
+    delay_window();
     static std::string text;
     static bool back = false;
     bool busy = ImGui::IsPopupOpen("Settings") || ImGui::IsPopupOpen("New receiver") || open_settings || open_wizard;

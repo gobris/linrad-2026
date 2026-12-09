@@ -1057,6 +1057,17 @@ while( (whdr[0].dwFlags&WHDR_INQUEUE) != 0)
   }
 c=whdr[0].lpData;
 memcpy(c,&daout[daout_px],snd[RXDA].block_bytes);
+if(modern_engine)
+  {
+  int i, q;
+  q=0;
+  for(i=0; i<snd[RXDA].no_of_blocks; i++)
+    {
+    if( (rxdaout_newbuf[i][0].dwFlags&WHDR_INQUEUE) != 0)q++;
+    }
+  modern_output_block(c,snd[RXDA].block_bytes,
+                      (double)q*snd[RXDA].block_frames/genparm[DA_OUTPUT_SPEED]);
+  }
 waveOutWrite(hwav_rxdaout,whdr,sizeof(WAVEHDR));
 rxdaout_newbuf_ptr++;
 if(rxdaout_newbuf_ptr >= (unsigned)snd[RXDA].no_of_blocks)rxdaout_newbuf_ptr=0;

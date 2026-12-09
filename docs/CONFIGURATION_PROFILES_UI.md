@@ -232,6 +232,7 @@ The interface was rebuilt as a separate program (`linrad-2026`) instead of exten
 | Recording metadata | A `.ini` beside each recording with time, frequency, mode and format; **File > Open recording** uses it | `recording_note()` |
 | Original windows and controls | **View > Original windows** in 0.4.0 | `src/gui/classic.h` |
 | Sound path Quick / Steady, sound buffer and gaps in the status line | 0.5.0 | `src/gui/audio.cpp`, `engine_parameters()` |
+| Delay diagnostics with a measuring test, parts of the delay | 0.6.0 | `engine.c` (`modern_input_block`, `modern_output_block`, `engine_delay`), `setup.h` |
 
 ### Problems met and how they were solved
 
@@ -239,6 +240,7 @@ The interface was rebuilt as a separate program (`linrad-2026`) instead of exten
 - **FM crash (0.4.0).** See the changelog.
 - **Clicks in the original windows did nothing on Windows (0.4.0).** The Windows version handles the mouse in its message loop, not in a thread. The engine now does the same.
 - **Sound 2 to 3 s late on Windows (0.5.0).** The sound waited for 0.68 s blocks of the second FFT, and the original output keeps its start delay constant on purpose; Windows also holds about 0.7 s of queued sound. Fixed with short transforms and a player of our own (Quick), with the original path kept as Steady. Details and measurements in the changelog. The lesson: Wine is not a good test for sound timing; the status line now shows the buffer and gaps so it can be checked on the real computer.
+- **Sound still 3 to 4 s late on real Windows (0.6.0).** The new delay diagnostics showed the second FFT not being emptied: the original loop took one second transform per pass, enough for long transforms but not for short ones, so the delay grew without end. Fixed in `wcw.c` with the same `while` the original uses for the first FFT. The third FFT, sized from the baseband window, was also made short for Quick. A first try of the diagnostics compared loudness of input and output; AGC and the output gain made that unreliable, so the test now adds a tone with a known on/off pattern and looks for it by frequency.
 - **Calibration warnings of the original ("FILTERS NOT CALIBRATED", "I/Q NOT CALIBRATED").** Not shown in the new interface. They mean no correction file `dsp_*_corr` or `dsp_*_iqcorr` exists. Filter calibration is optional; I/Q calibration matters for soundcard I/Q receivers. Both can be done with `linrad-engine --classic`, menu C, and the files are used by the engine when copied into the folder of the configuration. A dialog for it is not made yet.
 
 ### DSP changes
@@ -247,4 +249,4 @@ The FFT, blanker, mixer and demodulator code is unchanged. Small hooks were adde
 
 ### Not tested yet
 
-Real SDR hardware, a real Windows computer for the sound delay and gaps of 0.5.0, two receive channels, MAP65, calibration through the new interface.
+Real SDR hardware, a real Windows computer for the sound delay of 0.6.0 (Help > Delay diagnostics > Measure), the test with Steady on Windows, two receive channels, MAP65, calibration through the new interface.

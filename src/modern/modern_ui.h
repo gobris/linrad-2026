@@ -103,11 +103,14 @@ int modern_await_click(void);
 // engine.c
 extern int modern_engine;
 int modern_engine_open(const char *name);
+void modern_input_block(void);
+void modern_output_block(const char *p, int bytes, double queue);
 void modern_engine_question(const char *text);
 int modern_engine_key(void);
 void modern_engine_recording(int *repeat, int *iq, int *swap);
 void modern_engine_view(int pixels);
 void modern_engine_baseband(void);
+void modern_engine_fft3(void);
 void modern_engine_await(void);
 void modern_engine_text(int x, int y, const char *txt);
 void modern_engine_clear(int first, int last);

@@ -1739,10 +1739,17 @@ do_baseb_reset:;
         }
       else
         {
-        if(fft2_na != fft2_nx &&
+// Linrad 2026: all waiting transforms, as for the first FFT above. With
+// short second transforms one for each pass was not enough, and the delay
+// of the sound grew without end.
+        while(fft2_na != fft2_nx &&
                 ((timf3_px-timf3_pa+timf3_mask)&timf3_mask) >= timf3_block)
           {
+          if(thread_command_flag[THREAD_NARROWBAND_DSP]
+                                             !=THRFLAG_ACTIVE)goto narend;
+          if(kill_all_flag) goto wcw_error_exit;
           fft2_mix1_fixed();
+          lir_sched_yield();
           }
         }
       }

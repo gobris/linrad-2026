@@ -9,7 +9,8 @@
 #include <stdint.h>
 
 #define LE_MAGIC 0x4c523236
-#define LE_VERSION 8
+#define LE_VERSION 9
+#define LE_DELAY_PARTS 9
 #define LE_AUDIO 65536             // frames of sound, a power of two
 #define LE_SCREEN_W 1600
 #define LE_SCREEN_H 1000
@@ -135,6 +136,28 @@ volatile int32_t audio_rate;
 volatile int32_t audio_block;      // frames that come at a time
 volatile uint32_t audio_written;   // frames, counts up
 int16_t audio[LE_AUDIO*2];         // stereo
+volatile uint32_t audio_read;      // frames taken by the player, by the interface
+volatile float player_ms;          // buffer of the driver, by the interface; 0 when not playing
+// Delay diagnostics, by the engine. Times in ms.
+volatile float d_in_block;         // a block of the input
+volatile float d_fft1;             // new data for each first FFT
+volatile float d_fft2;             // new data for each second FFT, 0 if not used
+volatile float d_fft3;             // new data for each third FFT
+// What waits where, as the original program counts it (make_timing_info):
+// input, fft1, timf2, fft2, timf3, fft3, baseband, sound buffer, sound card.
+volatile float d_part[LE_DELAY_PARTS];
+volatile float d_total;            // the sum of them
+volatile float d_least;            // what the transforms need at least
+volatile float d_margin;           // the extra that is kept against gaps
+volatile float d_out_queue;        // sound given to the system, not yet played
+volatile int32_t d_test;           // 1 asked by the interface, 2 running, 3 done, 4 not found
+volatile float d_measured;         // input to loudspeaker, measured by the test; below 0 not yet
+volatile float d_match;            // how well the pattern was found, 0 to 1
+volatile float d_engine;           // of it: until the engine gives the sound away
+volatile float d_queue_avg;        // of it: the queue after that, average during the test
+volatile int32_t d_out_rate;
+volatile int32_t d_out_blocks;     // buffers of the original output
+volatile int32_t d_out_block;      // frames in each
 volatile uint32_t spectrum_seq;  // odd while the engine writes
 float spectrum_db[LE_MAX_BINS];
 }ENGINE_SHARED;

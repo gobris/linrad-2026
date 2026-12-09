@@ -113,6 +113,7 @@ void callback(ma_device *, void *out, const void *, ma_uint32 n)
         frac += step;
         while (frac >= 1) frac -= 1, rpos++;
     }
+    es->audio_read = rpos;
     if (i < n) {
         memset(o + 2 * i, 0, (size_t)(n - i) * 4);
         primed = false;
@@ -139,6 +140,7 @@ void audio::stop()
 {
     Guard g(lock);
     if (open_dev) ma_device_uninit(&dev);
+    if (src) src->player_ms = 0;
     open_dev = false;
     src = NULL;
 }
@@ -193,6 +195,8 @@ bool audio::start(ENGINE_SHARED *es, const std::string &device, bool low_delay, 
         error = "The sound output \"" + device + "\" does not start.";
         return false;
     }
+    es->audio_read = rpos;
+    es->player_ms = 1000 * driver_delay;
     open_dev = true;
     return true;
 }

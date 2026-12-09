@@ -23,6 +23,7 @@
 
 #include "osnum.h"
 #include "globdef.h"
+#include "modern_ui.h"
 #include <string.h>
 #include "uidef.h"
 #include "fft1def.h"
@@ -1148,6 +1149,7 @@ short int *isho;
 int i, j, k, m, ix;
 double dt1;
 isho=(short int*)(void*)&timf1_char[timf1p_pa];
+if(modern_engine)modern_input_block();
 if(internal_generator_flag != 0)internal_generator();
 // Here we post to the screen routine every 0.1 second.      
 screen_loop_counter--;

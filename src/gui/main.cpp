@@ -57,6 +57,9 @@ static int find_device(const std::vector<std::string> &v, const std::string &nam
 {
     for (size_t i = 0; i < v.size(); i++)
         if (v[i] == name) return (int)i;
+    // Older lists of Windows cut the names at 31 letters.
+    for (size_t i = 0; i < v.size(); i++)
+        if (name.size() >= 8 && v[i].compare(0, name.size(), name) == 0) return (int)i;
     return -1;
 }
 
@@ -205,6 +208,8 @@ static bool set_up_engine()
     es->fast = !st.original_output && !(st.mode == CW && st.hi[CW] - st.lo[CW] <= 100);
     es->low_delay = st.low_delay && !st.original_output;
     es->center_hz = st.center_mhz * 1e6;
+    es->d_measured = -1;
+    es->d_test = 0;
     if (is_raw(st.wav) && st.source == RECORDING) {
         // The file tells the frequency of the receiver. The note beside it also knows about a converter.
         Ini m = read_ini(st.wav.substr(0, st.wav.size() - 4) + ".ini");
@@ -1381,6 +1386,7 @@ static void menu_bar(GLFWwindow *win)
     }
     if (ImGui::BeginMenu("Help")) {
         if (ImGui::MenuItem("Help", "F1")) show_help = true;
+        ImGui::MenuItem("Delay diagnostics", NULL, &show_delay);
         if (ImGui::MenuItem("Copy diagnostics")) copy_diagnostics();
         if (ImGui::MenuItem("About Linrad 2026")) show_about = true;
         ImGui::EndMenu();

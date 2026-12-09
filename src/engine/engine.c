@@ -463,6 +463,17 @@ w=rx_daout_bytes;
 if(ch < 1 || ch > 2 || w < 1 || w > 2)return;
 n=bytes/(ch*w);
 k=es->audio_written;
+if(genparm[DA_OUTPUT_SPEED] > 0)
+  {
+  double q;
+  q=0;
+  if(es->player_ms > 0)
+    {
+    q=(int32_t)(k-es->audio_read)/(double)genparm[DA_OUTPUT_SPEED]+es->player_ms/1000;
+    if(q < 0)q=0;
+    }
+  modern_output_block(p,bytes,q);
+  }
 for(i=0; i<n; i++)
   {
   int16_t l, r;
@@ -483,6 +494,334 @@ for(i=0; i<n; i++)
 es->audio_rate=genparm[DA_OUTPUT_SPEED];
 es->audio_block=n;
 es->audio_written=k+n;
+}
+
+// ------------------------------------------------------------ delay diagnostics
+// The delay from the input to the loudspeaker is measured with a test: a
+// tone that goes on and off in a known pattern is added to the input, at the
+// frequency that is listened to, for 4 s (8 s with long transforms). The sound is collected by the time
+// it will be played, and the pattern is looked for in each frequency of it.
+// AGC, filters and noise change the loudness, but not when the tone is on.
+// Nothing is added to the input except during the test.
+#define DT_CHIPS 80
+#define DT_CODE_MAX (10*DT_CHIPS) // 100 ms on or off with long transforms, 50 ms else
+#define DT_MAXLAG 700      // up to 7 s
+#define DT_BINS (DT_CODE_MAX+DT_MAXLAG+20)
+#define DT_SLOT 512
+#define DT_FREQS (DT_SLOT/2)
+static volatile int dt_state=0;     // 0 idle, 1 sending, 2 waiting, 3 analysing
+static double dt_start=0;
+static double dt_phase=0;
+static int dt_chip=5;
+#define DT_CODE_BINS (dt_chip*DT_CHIPS)
+#define DT_END (DT_CODE_BINS+DT_MAXLAG+20)
+static char dt_code[DT_CHIPS];
+#define DT_SAMPLES (17*96000)
+static float *dt_buf=NULL;          // the sound during the test, by its number
+static int dt_k=0, dt_rate=0;
+static double dt_qsum=0, dt_offsum=0;
+static int dt_qn=0;
+
+static int dt_on(double t)
+{
+int b;
+b=(int)floor((t-dt_start)*100);
+if(b < 0 || b >= DT_CODE_BINS)return 0;
+return dt_code[b/dt_chip];
+}
+
+// From the thread that reads the input, before anything else is done with the block.
+void modern_input_block(void)
+{
+int i, n, ch, rate, iq;
+double t, f, ts, w, a;
+if(es == NULL)return;
+n=snd[RXAD].block_frames;
+ch=ui.rx_ad_channels;
+rate=ui.rx_ad_speed;
+if(n <= 0 || ch <= 0 || rate <= 0)return;
+es->d_in_block=(float)(1000.0*n/rate);
+if(dt_state != 1)return;
+t=current_time();
+if(t-dt_start > DT_CODE_BINS*0.01+0.2)
+  {
+  dt_state=2;
+  return;
+  }
+// The frequency that is listened to. A real tone in the first channel
+// is at plus and minus that frequency, so the side of I/Q does not matter.
+iq=(ui.rx_input_mode&IQ_DATA) != 0;
+f=mix1_selfreq[0];
+if(f < 0)return;
+if(iq)f=fabs(f-0.5*rate);
+w=2*PI_L*f/rate;
+a=(ui.rx_input_mode&DWORD_INPUT) == 0 ? 6000 : 6000*65536.0;
+for(i=0; i<n; i++)
+  {
+  ts=t-(double)(n-i)/rate;
+  dt_phase+=w;
+  if(dt_phase > 2*PI_L)dt_phase-=2*PI_L;
+  if(!dt_on(ts))continue;
+  if( (ui.rx_input_mode&DWORD_INPUT) == 0)
+    {
+    short int *s;
+    int v;
+    s=(short int*)(void*)&timf1_char[timf1p_pa];
+    v=s[i*ch]+(int)(a*cos(dt_phase));
+    if(v > 32767)v=32767;
+    if(v < -32767)v=-32767;
+    s[i*ch]=(short int)v;
+    }
+  else
+    {
+    int *s;
+    double v;
+    s=(int*)(void*)&timf1_char[timf1p_pa];
+    v=s[i*ch]+a*cos(dt_phase);
+    if(v > 2147483000.)v=2147483000.;
+    if(v < -2147483000.)v=-2147483000.;
+    s[i*ch]=(int)v;
+    }
+  }
+}
+
+// The sound as it is given to the system. queue: seconds until the
+// first sample of it is played.
+void modern_output_block(const char *p, int bytes, double queue)
+{
+int i, n, ch, w, rate;
+double t, v;
+if(es == NULL)return;
+ch=rx_daout_channels;
+w=rx_daout_bytes;
+rate=genparm[DA_OUTPUT_SPEED];
+if(ch < 1 || ch > 2 || w < 1 || w > 2 || rate <= 0)return;
+es->d_out_queue=(float)(1000*queue);
+es->d_out_rate=rate;
+if( (dt_state != 1 && dt_state != 2) || dt_buf == NULL)return;
+n=bytes/(ch*w);
+if(dt_k == 0)dt_rate=rate;
+if(rate != dt_rate)return;
+// The sound is played without breaks at its rate, so sample k is heard at
+// offset+k/rate. The offset is the average of what each block tells.
+t=current_time()-dt_start;
+dt_offsum+=t+queue-(double)dt_k/rate;
+dt_qsum+=queue;
+dt_qn++;
+for(i=0; i<n && dt_k<DT_SAMPLES; i++)
+  {
+  if(w == 2)
+    {
+    v=((short int*)(void*)p)[i*ch];
+    }
+  else
+    {
+    v=((int)(unsigned char)p[i*ch]-128)*256;
+    }
+  dt_buf[dt_k++]=(float)v;
+  }
+}
+
+// In place, n a power of two.
+static void dt_fft(float *re, float *im, int n)
+{
+int i, j, k, m;
+float tr, ti, wr, wi, ur, ui2, t;
+for(i=1, j=0; i<n; i++)
+  {
+  for(k=n>>1; j&k; k>>=1)j^=k;
+  j|=k;
+  if(i < j)
+    {
+    t=re[i]; re[i]=re[j]; re[j]=t;
+    t=im[i]; im[i]=im[j]; im[j]=t;
+    }
+  }
+for(m=2; m<=n; m<<=1)
+  {
+  wr=(float)cos(-2*PI_L/m);
+  wi=(float)sin(-2*PI_L/m);
+  for(i=0; i<n; i+=m)
+    {
+    ur=1;
+    ui2=0;
+    for(k=0; k<m/2; k++)
+      {
+      tr=ur*re[i+k+m/2]-ui2*im[i+k+m/2];
+      ti=ur*im[i+k+m/2]+ui2*re[i+k+m/2];
+      re[i+k+m/2]=re[i+k]-tr;
+      im[i+k+m/2]=im[i+k]-ti;
+      re[i+k]+=tr;
+      im[i+k]+=ti;
+      t=ur*wr-ui2*wi;
+      ui2=ur*wi+ui2*wr;
+      ur=t;
+      }
+    }
+  }
+}
+
+// Finds the pattern in the collected sound.
+static void dt_analyse(void)
+{
+static float re[DT_SLOT], im[DT_SLOT];
+float *pw;
+char *ok;
+double c[DT_CODE_MAX], cm, cs, best, sx, sxx, sxy, r, off;
+int b, k, i, m, lag, best_lag, k0;
+if(dt_qn == 0 || dt_rate <= 0)
+  {
+  es->d_match=0;
+  es->d_test=4;
+  return;
+  }
+off=dt_offsum/dt_qn;
+pw=malloc((size_t)DT_BINS*DT_FREQS*sizeof(float));
+ok=malloc(DT_BINS);
+if(pw == NULL || ok == NULL)
+  {
+  free(pw);
+  free(ok);
+  return;
+  }
+// The share of each frequency in each 10 ms of sound.
+for(b=0; b<DT_END; b++)
+  {
+  double tot;
+  k0=(int)ceil((b*0.01-off)*dt_rate);
+  m=dt_rate/100;
+  if(m > DT_SLOT)m=DT_SLOT;
+  ok[b]=k0 >= 0 && k0+m <= dt_k;
+  if(!ok[b])continue;
+  for(i=0; i<DT_SLOT; i++)
+    {
+    re[i]=i < m ? dt_buf[k0+i]*(float)(0.5-0.5*cos(2*PI_L*(i+0.5)/m)) : 0;
+    im[i]=0;
+    }
+  dt_fft(re,im,DT_SLOT);
+  tot=1e-3;
+  for(k=0; k<DT_FREQS; k++)tot+=re[k]*re[k]+im[k]*im[k];
+  for(k=0; k<DT_FREQS; k++)pw[b*DT_FREQS+k]=(float)((re[k]*re[k]+im[k]*im[k])/tot);
+  }
+cm=0;
+for(b=0; b<DT_CODE_BINS; b++)
+  {
+  c[b]=dt_code[b/dt_chip];
+  cm+=c[b];
+  }
+cm/=DT_CODE_BINS;
+cs=0;
+for(b=0; b<DT_CODE_BINS; b++)
+  {
+  c[b]-=cm;
+  cs+=c[b]*c[b];
+  }
+best=0;
+best_lag=-1;
+for(lag=0; lag<DT_MAXLAG; lag++)
+  {
+  for(k=1; k<DT_FREQS; k++)
+    {
+    sx=sxx=sxy=0;
+    m=0;
+    for(b=0; b<DT_CODE_BINS; b++)
+      {
+      float v;
+      if(!ok[b+lag])continue;
+      v=pw[(b+lag)*DT_FREQS+k];
+      sx+=v;
+      sxx+=v*v;
+      sxy+=v*c[b];
+      m++;
+      }
+    if(m < DT_CODE_BINS*3/4)continue;
+    sxx-=sx*sx/m;
+    if(sxx <= 0)continue;
+    r=sxy/sqrt(sxx*cs);
+    if(r > best)
+      {
+      best=r;
+      best_lag=lag;
+      }
+    }
+  }
+free(pw);
+free(ok);
+es->d_match=(float)best;
+es->d_queue_avg=dt_qn > 0 ? (float)(1000*dt_qsum/dt_qn) : 0;
+if(best_lag >= 0 && best > 0.45)
+  {
+  es->d_measured=(float)(10*best_lag);
+  es->d_engine=es->d_measured-es->d_queue_avg;
+  es->d_test=3;
+  }
+else
+  {
+  es->d_test=4;
+  }
+}
+
+static void engine_delay(void)
+{
+static double last=0;
+static uint32_t seed=12345;
+double now;
+int i;
+now=current_time();
+es->d_out_blocks=snd[RXDA].no_of_blocks;
+es->d_out_block=snd[RXDA].block_frames;
+// A test is asked for.
+if(es->d_test == 1 && dt_state == 0)
+  {
+  if(dt_buf == NULL)dt_buf=malloc((size_t)DT_SAMPLES*sizeof(float));
+  if(dt_buf == NULL || mix1_selfreq[0] < 0)
+    {
+    es->d_test=4;
+    }
+  else
+    {
+// On and off at random, but with as many of each.
+    for(i=0; i<DT_CHIPS; i++)
+      {
+      seed=seed*1103515245+12345;
+      dt_code[i]=(char)((seed>>16)&1);
+      }
+    dt_k=0;
+    dt_qsum=0;
+    dt_offsum=0;
+    dt_qn=0;
+    dt_phase=0;
+    dt_chip=es->fast ? 5 : 10;
+    dt_start=now+0.1;
+    es->d_test=2;
+    dt_state=1;
+    }
+  }
+if(dt_state == 2 && now-dt_start > (DT_END+30)*0.01)
+  {
+  dt_state=3;
+  dt_analyse();
+  dt_state=0;
+  }
+if(now-last < 1)return;
+last=now;
+// What waits where, as the original program counts it on its own screen.
+make_timing_info();
+es->d_part[0]=1000*ad_wttim;
+es->d_part[1]=1000*fft1_wttim;
+es->d_part[2]=1000*timf2_wttim;
+es->d_part[3]=1000*fft2_wttim;
+es->d_part[4]=1000*timf3_wttim;
+es->d_part[5]=1000*fft3_wttim;
+es->d_part[6]=1000*baseb_wttim;
+es->d_part[7]=1000*db_wttim;
+es->d_part[8]=1000*da_wttim;
+es->d_total=1000*total_wttim;
+es->d_least=1000*min_wttim;
+es->d_margin=1000*da_wait_time;
+es->d_fft1=1000*fft1_blocktime;
+es->d_fft2=genparm[SECOND_FFT_ENABLE] != 0 ? 1000*fft2_blocktime : 0;
+es->d_fft3=timf3_sampling_speed > 0 ? (float)(1000*fft3_new_points/timf3_sampling_speed) : 0;
 }
 
 // The windows of the original program.
@@ -602,6 +941,7 @@ while(!kill_all_flag)
   ampinfo_flag=1;
   engine_controls();
   engine_windows();
+  engine_delay();
   es->agc_now=bg.agc_flag != 0;
   es->blanker_now=genparm[SECOND_FFT_ENABLE] != 0 && hg.stupid_bln_mode != 0;
   if(latest_wg_spectrum != shown && current_time()-spectrum_time > 0.03)
@@ -1043,6 +1383,35 @@ bg.filter_curv=es->filter_curve;
 bg.bfo_freq=es->bfo_hz;
 bg.agc_flag=rx_mode == MODE_FM ? 0 : 1;
 bg.output_gain=rx_mode == MODE_FM ? 5 : 5000;
+}
+
+// The third FFT makes the filter of the sound. Its block is a part of the
+// delay, as long as 0.2 to 0.4 s with the usual settings. For the quick
+// sound path it is made about as short as the first FFT. Its resolution
+// is then 20 Hz (40 Hz with low delay), enough for speech and digital
+// modes. Called before make_baseband_graph sizes it; nothing else changes.
+void modern_engine_fft3(void)
+{
+float span, bw, fine;
+int n, pixels;
+if(es == NULL || timf3_sampling_speed <= 0)return;
+fine=timf3_sampling_speed/256;
+if(!es->fast)
+  {
+// Back to the default if an earlier quick start left it coarse.
+  if(bg.bandwidth > fine)bg.bandwidth=fine;
+  return;
+  }
+span=es->low_delay ? 0.025F : 0.05F;
+bw=2/span;
+if(bg.bandwidth < bw)bg.bandwidth=bw;
+n=(int)(2*timf3_sampling_speed/bg.bandwidth);
+if(n < 16)n=16;
+pixels=bg.xright-bg.xleft-6*text_width;
+if(pixels < 1)pixels=1;
+// The graph must not need more points than the transform has.
+bg.pixels_per_point=1;
+while(2+pixels/bg.pixels_per_point > n/2 && bg.pixels_per_point < 64)bg.pixels_per_point*=2;
 }
 
 // The whole band is processed, the interface does the zooming.
