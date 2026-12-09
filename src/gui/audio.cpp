@@ -64,7 +64,11 @@ void callback(ma_device *, void *out, const void *, ma_uint32 n)
         return;
     }
     int rate = es->audio_rate;
+    // The engine writes the samples first and then this count, with a
+    // release fence. The acquire fence here keeps the samples from being
+    // read before the count (code review of 2026-12-09).
     uint32_t w = es->audio_written;
+    std::atomic_thread_fence(std::memory_order_acquire);
     int32_t avail = (int32_t)(w - rpos);
     int block = es->audio_block > 0 ? es->audio_block : 1024;
     int32_t least = block + (int32_t)n + base_frames;
@@ -105,8 +109,6 @@ void callback(ma_device *, void *out, const void *, ma_uint32 n)
     double step = 1 + (avg - target) / (4.0 * rate);
     step = std::min(std::max(step, 0.98), 1.02);
     buffered = (float)avail;
-    static FILE *dbg = getenv("LINRAD_AUDIO_LOG") ? fopen(getenv("LINRAD_AUDIO_LOG"), "w") : NULL;
-    if (dbg) fprintf(dbg, "%u %d %d %d %.4f\n", es->audio_written, avail, target, (int)n, step);
     uint32_t i = 0;
     for (; i < n; i++) {
         if ((int32_t)(w - rpos) < 2) break;

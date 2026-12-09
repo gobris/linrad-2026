@@ -2,6 +2,12 @@
 
 Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
 
+## 0.6.2 (2026-12-09)
+
+From the code review in `docs/CODE_REVIEW_2026-12-09.md`:
+- The sound callback no longer writes a log file. It ran when `LINRAD_AUDIO_LOG` was set, and file access in the sound thread can cause gaps. The delay diagnostics show the same values from outside the callback.
+- The shared sound buffer has explicit memory order: the engine writes the samples, then a release fence, then the count; the player reads the count, then an acquire fence, then the samples.
+
 ## 0.6.1 (2026-12-09)
 
 Measured on the real Windows computer with 0.6.0: Steady 3.8 s (1.2 s between the FFTs, 0.3 to 0.4 s baseband, 0.65 s Linrad's sound buffer, 1.34 s the Windows buffers). Quick 0.42 to 0.56 s, of which the player buffer was 0.25 to 0.32 s after 1 to 4 gaps.

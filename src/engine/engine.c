@@ -493,6 +493,11 @@ for(i=0; i<n; i++)
   }
 es->audio_rate=genparm[DA_OUTPUT_SPEED];
 es->audio_block=n;
+// The samples must be in the memory before the count says they are.
+// A fence works between processes as well as between threads.
+#if defined(__GNUC__)
+__atomic_thread_fence(__ATOMIC_RELEASE);
+#endif
 es->audio_written=k+n;
 }
 

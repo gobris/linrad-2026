@@ -34,3 +34,15 @@
 - [engine_shared.h](../src/engine/engine_shared.h) — paylaşımlı ses buffer'ı ve sayaçları.
 - [0.6.1 commit](https://github.com/gobris/linrad-2026/commit/ce94d8afdddc23788714521023dae1f5a9f2afad)
 - [Güncel CI/release-notes commit](https://github.com/gobris/linrad-2026/commit/fc8e7bde71ece8a716438eac5e53228ee6e98ed4)
+
+## Durum — 0.6.2'de yapılanlar
+
+**Bulgu 1 — düzeltildi.** Callback içindeki `LINRAD_AUDIO_LOG` loglaması tamamen kaldırıldı: callback artık dosya açmıyor, `getenv` ve stdio kullanmıyor, yerel statik başlatması da yok. Bu log yalnızca 0.5.0 geliştirilirken tamponu izlemek için konmuştu. Aynı bilgileri artık **Help > Delay diagnostics** ve durum satırı callback dışından gösteriyor: tampon, gap sayısı, ölçülen gecikme. Ayrı bir log kuyruğu ve yazıcı thread'i gerekmedi.
+
+**Bulgu 2 — düzeltildi.** Üretici/tüketici sırası açıkça kuruldu:
+- Motor (`modern_audio_out`, C): örnekleri `audio[]`'a yazar, sonra `__atomic_thread_fence(__ATOMIC_RELEASE)`, sonra `audio_written` değerini yazar.
+- Arayüz (callback, C++): `audio_written` değerini okur, sonra `std::atomic_thread_fence(std::memory_order_acquire)`, sonra örnekleri okur.
+
+Çit (fence) donanım ve derleyici düzeyindedir, paylaşımlı bellekte süreçler arasında da geçerlidir. Atomik bir türe geçmek ABI'yi değiştirirdi; o yüzden 32 bitlik hizalı sayaç `volatile` kaldı. Bu sayaçların okunup yazılması x86-64 üzerinde (MinGW ve GCC) bölünmez. Ters yöndeki `audio_read` sayacı yalnızca gecikme tahmini için okunuyor, onun arkasında veri yok; o yüzden çit eklenmedi. Spektrum için daha önce `__sync_synchronize` ile aynı düzen kurulmuştu.
+
+**Doğrulama:** Linux ve Windows derlemeleri uyarısız geçti. Wine altında Quick ile ses ve Measure testi çalıştı. Uzun süreli yük testi henüz yapılmadı.
