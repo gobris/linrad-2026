@@ -29,8 +29,16 @@
 #include <cstring>
 #include <chrono>
 #include <string>
-#include <thread>
 #include <vector>
+
+// MinGW with win32 threads has no sleep in the standard library.
+#ifdef _WIN32
+#include <windows.h>
+static void sleep_ms(int ms) { Sleep(ms); }
+#else
+#include <unistd.h>
+static void sleep_ms(int ms) { usleep(ms * 1000); }
+#endif
 
 static double now_s()
 {
@@ -191,7 +199,7 @@ int main(int argc, char **argv)
     double last_new = 0, stall = 0, stall_max_after_warm = 0;
     while (now_s() - t0 < minutes * 60) {
         es->gui_alive = es->gui_alive + 1;
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        sleep_ms(20);
         double t = now_s();
         if (!platform::engine_running() || es->state == LE_ERROR) {
             engine_lost = true;
@@ -262,7 +270,7 @@ int main(int argc, char **argv)
     int ablock = es->audio_block;
     audio::stop();
     es->quit = 1;
-    for (int i = 0; i < 100 && platform::engine_running(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    for (int i = 0; i < 100 && platform::engine_running(); i++) sleep_ms(50);
     platform::kill_engine();
     if (f) fclose(f);
 
