@@ -2,6 +2,11 @@
 
 Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
 
+## 0.7.1 (2026-12-09)
+
+- **Help in the original windows:** when the mouse rests on a part of an original window (View > Original windows), its help text from the original Linrad is shown, as F1 showed it there. The engine finds the number of the text with the original help routines (`help_on_baseband_graph()` and the others), so it is right for each box and mode; the interface reads it from `help.lir`.
+- Stress test: a line for each minute, also when the second of the full minute was missed.
+
 ## 0.7.0 (2026-12-09)
 
 From issue #1 (synchronization of the sound ring, long tests).

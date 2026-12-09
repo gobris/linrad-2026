@@ -128,6 +128,77 @@ static void classic_mouse(int x, int y, int button)
     es->mouse_seq = es->mouse_seq + 1;
 }
 
+// The help texts of the original program, from help.lir, by number.
+// The file is Latin-1; ImGui wants UTF-8.
+static const std::string &classic_help(int no)
+{
+    static std::map<int, std::string> texts;
+    static bool loaded = false;
+    if (!loaded) {
+        loaded = true;
+        std::ifstream f(P(platform::program_folder() + "/help.lir"));
+        std::string l;
+        int cur = -1;
+        while (std::getline(f, l)) {
+            if (!l.empty() && l.back() == '\r') l.pop_back();
+            if (!l.empty() && l[0] == '[') {
+                size_t e = l.find(']');
+                if (e != std::string::npos) cur = atoi(l.c_str() + 1), l = l.substr(e + 1);
+            }
+            if (cur < 0) continue;
+            std::string &t = texts[cur];
+            if (l.empty()) {
+                if (!t.empty() && t.compare(t.size() - 2 < t.size() ? t.size() - 2 : 0, 2, "\n\n") != 0) t += "\n\n";
+                continue;
+            }
+            if (!t.empty() && t.back() != '\n') t += ' ';
+            for (unsigned char c : l) {
+                if (c < 0x80) t += (char)c;
+                else t += (char)(0xC0 | (c >> 6)), t += (char)(0x80 | (c & 0x3F));
+            }
+        }
+        for (auto &x : texts) {
+            std::string &t = x.second;
+            std::string o;
+            for (char c : t)
+                if (!(c == ' ' && !o.empty() && (o.back() == ' ' || o.back() == '\n'))) o += c;
+            while (!o.empty() && (o.back() == ' ' || o.back() == '\n')) o.pop_back();
+            t = o;
+        }
+    }
+    static const std::string none;
+    auto it = texts.find(no);
+    return it == texts.end() ? none : it->second;
+}
+
+// Shown when the mouse rests on a part of an original window.
+static void classic_tooltip(bool hovered, bool active)
+{
+    static ImVec2 last(-1, -1);
+    static double since = 0;
+    ImVec2 m = ImGui::GetMousePos();
+    double now = ImGui::GetTime();
+    if (std::fabs(m.x - last.x) > 2 || std::fabs(m.y - last.y) > 2) last = m, since = now;
+    if (!hovered || active || now - since < 0.5) return;
+    // Read once: the engine may change it while this is drawn.
+    int no = es->help_no;
+    if (es->help_seq != es->mouse_seq || no < 0) return;
+    const std::string &t = classic_help(no);
+    if (t.empty()) return;
+    ImGui::BeginTooltip();
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 32);
+    if (t.size() > 1200) {
+        size_t cut = t.rfind(' ', 1200);
+        ImGui::TextUnformatted(t.c_str(), t.c_str() + (cut == std::string::npos ? 1200 : cut));
+        ImGui::TextDisabled("...");
+    } else {
+        ImGui::TextUnformatted(t.c_str());
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::TextDisabled("Linrad help %d", no);
+    ImGui::EndTooltip();
+}
+
 static void classic_draw()
 {
     if (!es || phase != RUNNING) return;
@@ -201,6 +272,7 @@ static void classic_draw()
                 held = b != 0;
                 any_hover = true;
             }
+            classic_tooltip(hov, act);
         }
         ImGui::End();
         ImGui::PopStyleVar();

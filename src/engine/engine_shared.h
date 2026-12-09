@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 #define LE_MAGIC 0x4c523236
-#define LE_VERSION 9
+#define LE_VERSION 10
 #define LE_DELAY_PARTS 9
 #define LE_AUDIO 65536             // frames of sound, a power of two
 #define LE_SCREEN_W 1600
@@ -132,6 +132,10 @@ volatile uint32_t mouse_seq;
 volatile int32_t mouse_x;
 volatile int32_t mouse_y;
 volatile int32_t mouse_button;
+// Help for what is below the mouse: the number of the text in help.lir,
+// -1 for none, and the mouse_seq it was found for. By the engine.
+volatile int32_t help_no;
+volatile uint32_t help_seq;
 // The sound. The interface plays it, so it decides the delay.
 //
 // A ring of LE_AUDIO stereo frames with one writer (the engine) and one

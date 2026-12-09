@@ -825,6 +825,8 @@ es->d_fft2=genparm[SECOND_FFT_ENABLE] != 0 ? 1000*fft2_blocktime : 0;
 es->d_fft3=timf3_sampling_speed > 0 ? (float)(1000*fft3_new_points/timf3_sampling_speed) : 0;
 }
 
+static int find_help_no(void);
+
 // The windows of the original program.
 static void engine_windows(void)
 {
@@ -876,6 +878,16 @@ if(mouse != es->mouse_seq)
 #else
   lir_set_event(EVENT_MOUSE);
 #endif
+// The help text for what is below the mouse, as the original shows it
+// with F1; the interface shows it when the mouse rests. Only while no
+// button is held, as the help routines read the position of the mouse.
+  if(es->mouse_button == 0)
+    {
+    mouse_x=new_mouse_x;
+    mouse_y=new_mouse_y;
+    es->help_no=find_help_no();
+    es->help_seq=es->mouse_seq;
+    }
   }
 // Numbers typed into an original window. The interface sends only what
 // is needed for that, so no key can leave the receive mode.

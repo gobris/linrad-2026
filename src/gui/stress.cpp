@@ -260,7 +260,9 @@ int main(int argc, char **argv)
                 fflush(f);
             }
             stall = 0;
-            if ((int)(t - t0) % 60 == 0)
+            static int shown_min = 0;
+            int mn = (int)((t - t0) / 60);
+            if (mn > shown_min && (shown_min = mn) > 0)
                 printf("%3.0f min  gaps %d  buffer %.0f ms (max %.0f)  callback max %.2f ms  delay %s\n", (t - t0) / 60, s.gaps, s.buffer_ms,
                        s.buffer_max_ms, s.callback_max_ms, delays.empty() ? "-" : (std::to_string((int)delays.back()) + " ms").c_str()), fflush(stdout);
         }
