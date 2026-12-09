@@ -46,6 +46,7 @@ struct Settings {
     float hi[MODES] = {-200, 2700, 250, 4800, 4000, 6000};
     int agc = 1, attack = 2, release = 4, hang = 2;
     int blanker = 1, noise = 0;
+    int dig_blanker = 0; // the pulse blanker in DIG, off unless chosen
     float blanker_level = 5;
     bool gain_set = false;
     int rf_gain = 0;
@@ -148,6 +149,7 @@ static std::string settings_text(const Settings &s)
     n("release", s.release);
     n("hang", s.hang);
     n("blanker", s.blanker);
+    n("dig_blanker", s.dig_blanker);
     n("blanker_level", s.blanker_level);
     n("noise", s.noise);
     n("gain_set", s.gain_set);
@@ -200,6 +202,7 @@ static Settings read_settings(const std::string &dir)
     s.release = (int)num("release", 4, 0, 9);
     s.hang = (int)num("hang", 2, 0, 9);
     s.blanker = (int)num("blanker", 1, 0, 1);
+    s.dig_blanker = (int)num("dig_blanker", 0, 0, 1);
     s.blanker_level = (float)num("blanker_level", 5, 2, 100);
     s.noise = (int)num("noise", 0, 0, 3);
     s.gain_set = num("gain_set", 0, 0, 1) != 0;

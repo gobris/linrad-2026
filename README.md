@@ -1,6 +1,6 @@
 # Linrad 2026
 
-Version 0.7.2. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.7.3. See [CHANGELOG.md](CHANGELOG.md).
 
 An unofficial version of [Linrad](http://sm5bsz.com/linuxdsp/linrad.htm), the SDR receiver by Leif Åsbrink, SM5BSZ, with a new user interface. The signal processing is the original one.
 
@@ -18,7 +18,7 @@ The original text screens are not shown. When a receiver needs to be set up, the
 
 ## Install on Windows
 
-Run `linrad-2026-setup.exe`. It installs for the current user, without administrator rights. The program is not signed, so Windows may show a warning. Uninstalling keeps your settings and recordings.
+Download `linrad-2026-setup.exe` from the latest release on the [Releases](https://github.com/gobris/linrad-2026/releases) page and run it. It installs for the current user, without administrator rights. The program is not signed, so Windows may show a warning. Uninstalling keeps your settings and recordings.
 
 ## First start
 
@@ -120,6 +120,10 @@ For Windows, cross-compiled on Linux with `gcc-mingw-w64` and `g++-mingw-w64-x86
     make windows
 
 `make installer` also makes the setup program, `build/linrad-2026-setup.exe`. It needs NSIS.
+
+### Releases
+
+They are made by CI. To make one, give `VERSION` a new number and add a section `## <number> (<date>)` at the top of `CHANGELOG.md`, then push to `main`. When the builds and the stress test have passed, CI makes the tag (the plain number, for example `0.7.3`), the release with that section of the changelog as its text, and attaches the Windows setup, the Windows and Linux zip files and their SHA-256 sums. A push that leaves `VERSION` as it is only builds and tests.
 
 ## Status
 

@@ -2,6 +2,11 @@
 
 Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
 
+## 0.7.3 (2026-12-09)
+
+- **Pulse blanker in DIG, as a choice.** Until now DIG always turned the blanker off. It works before the FFTs, so it also cleans what WSJT-X and other programs get through a virtual sound card, for example pulses from switch mode power supplies. In DIG it has a setting of its own, off at first, with its level; the setting of the voice modes is not changed by it. Watch the blanker % in the diagnostics: more than a few % cuts parts of the signals too. With the sound of a radio such as the IC-705, the noise blanker of the radio works on a wider band and is usually better against pulses; this one is for what is left.
+- **Releases are made by themselves.** CI makes the tag, the release and its files when `VERSION` on `main` has a new number, after the builds and the stress test passed. See "Releases" in the README.
+
 ## 0.7.2 (2026-12-09)
 
 First stress tests on the real Windows computer (0.7.0, Plantronics USB headset, test recording as input, so the sound card input was not used):

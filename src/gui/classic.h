@@ -214,7 +214,7 @@ static void classic_draw()
         agc = es->agc_now;
     }
     if (es->blanker_now != nb) {
-        if (nb != -1 && st.mode != DIG) st.blanker = es->blanker_now;
+        if (nb != -1) (st.mode == DIG ? st.dig_blanker : st.blanker) = es->blanker_now;
         nb = es->blanker_now;
     }
     es->windows_wanted = want;

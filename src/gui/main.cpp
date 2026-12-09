@@ -138,7 +138,9 @@ static void send_controls()
     es->blanker_level = st.blanker_level;
     es->digital = st.mode == DIG;
     es->noise_filter = st.mode == DIG ? 0 : st.noise;
-    es->blanker = st.mode == DIG ? 0 : st.blanker;
+    // In DIG only when chosen: it works before the FFTs, so it changes what
+    // WSJT-X and the other decoders get.
+    es->blanker = st.mode == DIG ? st.dig_blanker : st.blanker;
     // 40 dB over the range of the slider.
     es->volume = st.mute || st.volume < 0.5f ? 0.f : powf(10.f, (st.volume - 50) / 25.f);
     if (st.mode == DIG) es->volume = st.mute ? 0.f : 1.f;
@@ -1276,15 +1278,20 @@ static void side_panel()
         hint(nh[i]);
         if (!(i & 1)) ImGui::SameLine(0, gap);
     }
-    bool nb = st.blanker != 0 && st.mode != DIG;
-    if (ImGui::Checkbox("Pulse blanker", &nb)) st.blanker = nb, send_controls();
-    hint("Removes short pulses from ignitions and electric fences before the filter");
-    if (app.level >= ADVANCED && nb) {
+    ImGui::EndDisabled();
+    // The pulse blanker is before the FFTs. In DIG it is a choice of its own,
+    // off at first, as it changes what the decoders get.
+    int &blank = st.mode == DIG ? st.dig_blanker : st.blanker;
+    bool nb = blank != 0;
+    if (ImGui::Checkbox("Pulse blanker", &nb)) blank = nb, send_controls();
+    hint(st.mode == DIG ? "Removes short pulses before WSJT-X and other programs get the sound. Off at first in DIG: "
+                          "a blanker set too low also cuts parts of the signals. Try it when pulses spoil the decoding"
+                        : "Removes short pulses from ignitions and electric fences before the filter");
+    if ((app.level >= ADVANCED || st.mode == DIG) && nb) {
         ImGui::SetNextItemWidth(w);
         if (ImGui::SliderFloat("##bl", &st.blanker_level, 2, 50, "Blank above %.0f x noise", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp)) send_controls();
-        hint("A low value removes more, and also parts of strong signals");
+        hint("A low value removes more, and also parts of strong signals. Watch the blanker % in the diagnostics: more than a few % cuts signals too");
     }
-    ImGui::EndDisabled();
 
     if (tunable() && es->gain_step > 0) {
         heading("RECEIVER");
