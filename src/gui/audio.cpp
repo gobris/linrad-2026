@@ -10,7 +10,6 @@
 #include "audio.h"
 #include <atomic>
 #include <cstring>
-#include <mutex>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -20,7 +19,18 @@ ma_context ctx;
 bool have_ctx = false;
 ma_device dev;
 bool open_dev = false;
-std::mutex lock;
+// miniaudio's mutex: MinGW with win32 threads has no std::mutex.
+struct Lock {
+    ma_mutex m;
+    Lock() { ma_mutex_init(&m); }
+    ~Lock() { ma_mutex_uninit(&m); }
+};
+struct Guard {
+    Lock &l;
+    explicit Guard(Lock &x) : l(x) { ma_mutex_lock(&l.m); }
+    ~Guard() { ma_mutex_unlock(&l.m); }
+};
+Lock lock;
 
 ENGINE_SHARED *volatile src = NULL;
 uint32_t rpos = 0;
@@ -116,7 +126,7 @@ void callback(ma_device *, void *out, const void *, ma_uint32 n)
 std::vector<std::string> audio::outputs()
 {
     std::vector<std::string> v;
-    std::lock_guard<std::mutex> g(lock);
+    Guard g(lock);
     if (!context()) return v;
     ma_device_info *p, *c;
     ma_uint32 np, nc;
@@ -127,7 +137,7 @@ std::vector<std::string> audio::outputs()
 
 void audio::stop()
 {
-    std::lock_guard<std::mutex> g(lock);
+    Guard g(lock);
     if (open_dev) ma_device_uninit(&dev);
     open_dev = false;
     src = NULL;
@@ -136,7 +146,7 @@ void audio::stop()
 bool audio::start(ENGINE_SHARED *es, const std::string &device, bool low_delay, std::string &error)
 {
     stop();
-    std::lock_guard<std::mutex> g(lock);
+    Guard g(lock);
     if (!context()) {
         error = "No sound system was found.";
         return false;
