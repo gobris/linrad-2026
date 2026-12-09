@@ -46,3 +46,16 @@
 Çit (fence) donanım ve derleyici düzeyindedir, paylaşımlı bellekte süreçler arasında da geçerlidir. Atomik bir türe geçmek ABI'yi değiştirirdi; o yüzden 32 bitlik hizalı sayaç `volatile` kaldı. Bu sayaçların okunup yazılması x86-64 üzerinde (MinGW ve GCC) bölünmez. Ters yöndeki `audio_read` sayacı yalnızca gecikme tahmini için okunuyor, onun arkasında veri yok; o yüzden çit eklenmedi. Spektrum için daha önce `__sync_synchronize` ile aynı düzen kurulmuştu.
 
 **Doğrulama:** Linux ve Windows derlemeleri uyarısız geçti. Wine altında Quick ile ses ve Measure testi çalıştı. Uzun süreli yük testi henüz yapılmadı.
+
+## Issue #1 — 0.7.0
+
+**Synchronization.** The counters now use the compiler's atomic operations, not fences around plain accesses: the engine stores `audio_written` with `__atomic_store_n(..., __ATOMIC_RELEASE)`, the player loads it with `__atomic_load_n(..., __ATOMIC_ACQUIRE)`; `audio_read` is stored and loaded relaxed, as only the delay estimate uses it. These are the GCC builtins that C11 and C++11 atomics are made of, so the release/acquire pairing is the one of the standard. The build stops unless a 32 bit int is always lock-free (`__GCC_ATOMIC_INT_LOCK_FREE == 2`), both counters are aligned, and the ring length is a power of two. Lock-free atomics are address-free, which is what makes them valid between processes on shared memory. The whole protocol (one writer, one reader, wrap at 2^32 with differences as int32_t, what happens when the reader falls behind) is written at the fields in `engine_shared.h`.
+
+**Stress test.** `linrad-2026-stress`, see `docs/AUDIO_STRESS_TEST.md`: engine and player without the window for any length of time, one CSV line a second (gaps, buffer and its highest, callback time and late callbacks, speed, engine load, longest wait for new sound, delay tests), and PASS/FAIL rules at the end. `--wrap` starts the counters 40 s before 2^32. CI runs it for 3 minutes on every push.
+
+**What it found, and fixed in 0.7.0:**
+- The engine gave its sound in lumps every 170 ms, sometimes 340 ms: mix2 was woken only by the narrowband loop, after the next second FFT, so it often missed a finished third FFT. In Quick the third FFT thread now wakes mix2 itself (`fft3.c`, same condition and event as `wcw.c`).
+- Without a sound card the output thread handed on up to 85 ms at a time; in Quick the blocks are now 10 ms (5 ms with Low delay).
+- The player grew its buffer a little after each gap and shrank it after 5 s, so it kept falling just short of the longest wait. It now measures how long the engine keeps it waiting and holds the buffer at the longest wait of the last 30 s plus a margin; far too much sound, as at the start, is skipped instead of played 2 % faster for half a minute.
+
+Result on Linux with the null output, 4 minutes: no gaps after the start, the delay the same in every test (Quick 500 ms, Low delay 260 to 270 ms), the wrap without a gap. Still to do: an hour on Windows with a real sound card.

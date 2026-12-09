@@ -462,14 +462,14 @@ ch=rx_daout_channels;
 w=rx_daout_bytes;
 if(ch < 1 || ch > 2 || w < 1 || w > 2)return;
 n=bytes/(ch*w);
-k=es->audio_written;
+k=__atomic_load_n(&es->audio_written,__ATOMIC_RELAXED);   // only written here
 if(genparm[DA_OUTPUT_SPEED] > 0)
   {
   double q;
   q=0;
   if(es->player_ms > 0)
     {
-    q=(int32_t)(k-es->audio_read)/(double)genparm[DA_OUTPUT_SPEED]+es->player_ms/1000;
+    q=(int32_t)(k-__atomic_load_n(&es->audio_read,__ATOMIC_RELAXED))/(double)genparm[DA_OUTPUT_SPEED]+es->player_ms/1000;
     if(q < 0)q=0;
     }
   modern_output_block(p,bytes,q);
@@ -493,12 +493,8 @@ for(i=0; i<n; i++)
   }
 es->audio_rate=genparm[DA_OUTPUT_SPEED];
 es->audio_block=n;
-// The samples must be in the memory before the count says they are.
-// A fence works between processes as well as between threads.
-#if defined(__GNUC__)
-__atomic_thread_fence(__ATOMIC_RELEASE);
-#endif
-es->audio_written=k+n;
+// The samples are written; now they may be read. See engine_shared.h.
+__atomic_store_n(&es->audio_written,k+n,__ATOMIC_RELEASE);
 }
 
 // ------------------------------------------------------------ delay diagnostics
@@ -1419,6 +1415,28 @@ if(pixels < 1)pixels=1;
 // The graph must not need more points than the transform has.
 bg.pixels_per_point=1;
 while(2+pixels/bg.pixels_per_point > n/2 && bg.pixels_per_point < 64)bg.pixels_per_point*=2;
+}
+
+// Without a sound card the output thread hands on the sound in blocks of
+// up to 85 ms, and waits until the baseband has more than one block. For
+// the quick sound path the player of the interface has its own buffer, so
+// the blocks are made 10 ms (5 ms with low delay); the sound then comes
+// evenly and not in lumps that leave the player empty when one is late.
+int modern_engine_fast(void)
+{
+return es != NULL && es->fast;
+}
+
+void modern_engine_da_block(void)
+{
+int most;
+if(es == NULL || !es->fast)return;
+most=genparm[DA_OUTPUT_SPEED]/(es->low_delay ? 200 : 100);
+while(snd[RXDA].block_frames > most && snd[RXDA].block_frames > 64)
+  {
+  snd[RXDA].block_frames/=2;
+  snd[RXDA].interrupt_rate*=2;
+  }
 }
 
 // The whole band is processed, the interface does the zooming.

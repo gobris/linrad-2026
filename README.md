@@ -1,6 +1,6 @@
 # Linrad 2026
 
-Version 0.6.2. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.7.0. See [CHANGELOG.md](CHANGELOG.md).
 
 An unofficial version of [Linrad](http://sm5bsz.com/linuxdsp/linrad.htm), the SDR receiver by Leif Åsbrink, SM5BSZ, with a new user interface. The signal processing is the original one.
 

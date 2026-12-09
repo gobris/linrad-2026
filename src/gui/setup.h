@@ -1325,7 +1325,13 @@ static std::string delay_report()
     snprintf(b, sizeof(b), "  %-20s %6.0f ms\n", "Sum of the parts", sum);
     r += b;
     if (st.original_output) snprintf(b, sizeof(b), "Original output: %d buffers of %d frames\n", es->d_out_blocks, es->d_out_block);
-    else snprintf(b, sizeof(b), "Player: buffer %.0f ms, driver %.0f ms, gaps %d\n", 1000 * audio::delay(), es->player_ms, audio::gaps());
+    else {
+        audio::Stats ps = audio::stats();
+        snprintf(b, sizeof(b), "Player: buffer %.0f ms (held at %.0f, highest %.0f), driver %.0f ms, gaps %d, fell behind %d, skipped %d\n"
+                               "  longest wait for the engine %.0f ms, callback %.2f ms average %.3f ms of %.1f ms, late %d, speed %.4f\n",
+                 ps.buffer_ms, ps.target_ms, ps.buffer_max_ms, ps.driver_ms, ps.gaps, ps.overruns, ps.skips, ps.wait_ms, ps.callback_max_ms, ps.callback_avg_ms,
+                 ps.period_ms, ps.late_callbacks, ps.speed);
+    }
     r += b;
     return r;
 }

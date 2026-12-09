@@ -2,6 +2,23 @@
 
 Linrad 2026 has its own version numbers. The Linrad code it contains is 06.00pre rev 1099 by SM5BSZ. The version is in the file [VERSION](VERSION), in **Help > About** and in **Help > Copy diagnostics**.
 
+## 0.7.0 (2026-12-09)
+
+From issue #1 (synchronization of the sound ring, long tests).
+
+- **Sound ring:** atomic release store and acquire load of the counter, checked at compile time to be lock-free and aligned; the protocol is written in `engine_shared.h`.
+- **New: `linrad-2026-stress`**, a long test of the engine and the player without the window, with a CSV of each second and PASS/FAIL rules. It comes with the installer. See `docs/AUDIO_STRESS_TEST.md`. CI runs it for 3 minutes on every push.
+- **Sound in lumps (found by the stress test):** in Quick the engine gave its sound every 170 to 340 ms, because mix2 waited for the next pass of the narrowband loop. The third FFT now wakes it (`fft3.c`), and the output blocks without a sound card are 10 ms instead of up to 85 ms (`ui.c` hook).
+- **Player:** holds the buffer at the longest wait for the engine in the last 30 s plus a margin, measured, instead of growing after gaps; old sound far above that is skipped. Callback time, late callbacks, skips and the longest wait are measured and shown in the diagnostics report.
+
+| Linux, null output, 4 min | Before | After |
+|---|---|---|
+| Quick: gaps after 30 s | 8 to 15 | 0 |
+| Quick: delay | 370 to 510 ms, varying | 500 ms, the same in each test |
+| Low delay: gaps / delay | | 0 / 260 to 270 ms |
+
+The delay of Quick is now a little higher than the best moments before, as the buffer covers the longest wait of the engine instead of failing at it. Low delay is the choice for the shortest delay.
+
 ## 0.6.2 (2026-12-09)
 
 From the code review in `docs/CODE_REVIEW_2026-12-09.md`:

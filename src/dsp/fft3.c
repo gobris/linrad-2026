@@ -22,6 +22,7 @@
 
 #include "osnum.h"
 #include "globdef.h"
+#include "modern_ui.h"
 #include "uidef.h"
 #include "seldef.h"
 #include "fft3def.h"
@@ -795,4 +796,13 @@ if(bg_waterf_sum_counter >= bg.waterfall_avgnum)
 mix0_absent:;
 if(mix1_selfreq[0] != old_mix1_selfreq)return;
 fft3_pa=(fft3_pa+fft3_block)&fft3_mask;
+// Linrad 2026, quick sound path: wake mix2 now. Otherwise it is woken
+// only by the next pass of the narrowband loop, one or two second
+// transforms later, and the sound comes in lumps of 170 to 340 ms.
+// The same condition and event as in wcw.c; mix2 checks again itself.
+if(modern_engine && modern_engine_fast() &&
+           thread_status_flag[THREAD_MIX2] == THRFLAG_SEM_WAIT)
+  {
+  lir_set_event(EVENT_MIX2);
+  }
 }

@@ -333,6 +333,7 @@ switch (sound_type)
       snd[RXDA].interrupt_rate/=2;
       snd[RXDA].block_frames*=2;
       }
+    if(modern_engine)modern_engine_da_block();
     snd[RXDA].block_bytes=snd[RXDA].block_frames*snd[RXDA].framesize;
     snd[RXDA].no_of_blocks=(int)(0.3F*snd[RXDA].interrupt_rate);
     make_power_of_two(&snd[RXDA].no_of_blocks);

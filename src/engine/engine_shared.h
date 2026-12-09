@@ -7,6 +7,7 @@
 #ifndef ENGINE_SHARED_H
 #define ENGINE_SHARED_H
 #include <stdint.h>
+#include <stddef.h>
 
 #define LE_MAGIC 0x4c523236
 #define LE_VERSION 9
@@ -55,7 +56,7 @@ int32_t in_swap;           // swap I and Q of a soundcard
 int32_t afc;               // follow a drifting carrier, for weak CW
 int32_t net_out;
 int32_t low_delay;
-int32_t fast;              // short transforms, for a short delay of the sound         // small output margin, less delay and more risk of gaps           // send to MAP65 and others as set up before
+int32_t fast;              // short transforms, for a short delay of the sound
 double center_hz;          // frequency in the middle of I/Q data
 char wav_path[1024];
 // ---- changed by the interface at any time ----
@@ -132,11 +133,36 @@ volatile int32_t mouse_x;
 volatile int32_t mouse_y;
 volatile int32_t mouse_button;
 // The sound. The interface plays it, so it decides the delay.
+//
+// A ring of LE_AUDIO stereo frames with one writer (the engine) and one
+// reader (the player of the interface), in two processes. The protocol:
+// - Only the engine writes audio[] and audio_written; only the player
+//   writes audio_read.
+// - audio_written and audio_read count frames since the start and wrap
+//   at 2^32 (after 24 h at 48 kHz). Frame k is in audio[2*(k & (LE_AUDIO-1))].
+//   Differences are taken as int32_t, which is right across the wrap as
+//   long as they stay below 2^31.
+// - The engine writes the samples, then stores audio_written with
+//   __atomic_store_n(..., __ATOMIC_RELEASE). The player loads it with
+//   __atomic_load_n(..., __ATOMIC_ACQUIRE) and only then reads samples
+//   below it. This is the C11/C++11 release/acquire pairing; the counter
+//   is a naturally aligned 32 bit word, always lock-free on the x86-64
+//   targets (checked at compile time), and lock-free atomics on memory
+//   shared between processes are address-free, so it holds between
+//   processes too.
+// - audio_read is stored and loaded relaxed: the engine uses it only to
+//   estimate the delay, no data depends on it.
+// - The engine does not wait for the player. If the player is more than
+//   3/4 of the ring behind, it starts again from the newest sound; frames
+//   it was reading may then have been overwritten, which is heard as one
+//   gap and counted.
+// - volatile is kept on the fields so that older code that reads them
+//   plainly does not keep them in registers; it is not what orders them.
 volatile int32_t audio_rate;
 volatile int32_t audio_block;      // frames that come at a time
-volatile uint32_t audio_written;   // frames, counts up
+volatile uint32_t audio_written;   // frames, counts up; release store by the engine
 int16_t audio[LE_AUDIO*2];         // stereo
-volatile uint32_t audio_read;      // frames taken by the player, by the interface
+volatile uint32_t audio_read;      // frames taken by the player, relaxed
 volatile float player_ms;          // buffer of the driver, by the interface; 0 when not playing
 // Delay diagnostics, by the engine. Times in ms.
 volatile float d_in_block;         // a block of the input
@@ -161,5 +187,14 @@ volatile int32_t d_out_block;      // frames in each
 volatile uint32_t spectrum_seq;  // odd while the engine writes
 float spectrum_db[LE_MAX_BINS];
 }ENGINE_SHARED;
+
+// The protocol above needs these. A negative array size stops the build.
+#if !defined(__GCC_ATOMIC_INT_LOCK_FREE) || __GCC_ATOMIC_INT_LOCK_FREE != 2
+#error "The sound ring needs a 32 bit counter that is always lock-free."
+#endif
+typedef char le_check_int_size[sizeof(uint32_t) == sizeof(int) ? 1 : -1];
+typedef char le_check_align_written[offsetof(ENGINE_SHARED,audio_written)%sizeof(uint32_t) == 0 ? 1 : -1];
+typedef char le_check_align_read[offsetof(ENGINE_SHARED,audio_read)%sizeof(uint32_t) == 0 ? 1 : -1];
+typedef char le_check_ring[(LE_AUDIO&(LE_AUDIO-1)) == 0 && LE_AUDIO < 0x40000000 ? 1 : -1];
 
 #endif

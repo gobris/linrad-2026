@@ -10,6 +10,10 @@ CPP  = main.cpp audio.cpp platform_win.cpp platform_linux.cpp imgui.cpp imgui_dr
 GLFW = context.c init.c input.c monitor.c platform.c vulkan.c window.c egl_context.c \
        osmesa_context.c null_init.c null_monitor.c null_window.c null_joystick.c
 
+# The long test of the sound path, without the window.
+STRESS_CPP = stress.cpp audio.cpp platform_win.cpp platform_linux.cpp
+STRESS_OBJ = $(addprefix $(OUT)/,$(STRESS_CPP:.cpp=.o))
+
 ifeq ($(SYSTEM),windows)
 CC   = x86_64-w64-mingw32-gcc
 CXX  = x86_64-w64-mingw32-g++
@@ -18,6 +22,8 @@ GLFW += win32_init.c win32_joystick.c win32_module.c win32_monitor.c win32_threa
 DEFS = -D_GLFW_WIN32 -DUNICODE -D_UNICODE
 LIBS = -static -mwindows -lopengl32 -lgdi32 -lwinmm -lcomdlg32 -lshell32 -lole32 -limm32 -ldwmapi
 EXE  = build/windows/linrad-2026.exe
+STRESS = build/windows/linrad-2026-stress.exe
+STRESS_LIBS = -static -lwinmm -lcomdlg32 -lshell32 -lole32
 else
 CC   = gcc
 CXX  = g++
@@ -26,11 +32,19 @@ GLFW += x11_init.c x11_monitor.c x11_window.c xkb_unicode.c linux_joystick.c glx
 DEFS = -D_GLFW_X11 -D_DEFAULT_SOURCE
 LIBS = -lGL -lX11 -lpthread -ldl -lm -lrt
 EXE  = build/linux/linrad-2026
+STRESS = build/linux/linrad-2026-stress
+STRESS_LIBS = -lpthread -ldl -lm -lrt
 endif
 
 OBJ = $(addprefix $(OUT)/,$(CPP:.cpp=.o) $(GLFW:.c=.o))
 vpath %.cpp src/gui $(IM)
 vpath %.c $(GL)/src
+
+all: $(EXE) $(STRESS)
+
+$(STRESS): $(STRESS_OBJ)
+	@mkdir -p $(dir $@)
+	$(CXX) -s -o $@ $(STRESS_OBJ) $(STRESS_LIBS)
 
 $(EXE): $(OBJ)
 	@mkdir -p $(dir $@)

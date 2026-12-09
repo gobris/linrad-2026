@@ -111,6 +111,8 @@ void modern_engine_recording(int *repeat, int *iq, int *swap);
 void modern_engine_view(int pixels);
 void modern_engine_baseband(void);
 void modern_engine_fft3(void);
+void modern_engine_da_block(void);
+int modern_engine_fast(void);
 void modern_engine_await(void);
 void modern_engine_text(int x, int y, const char *txt);
 void modern_engine_clear(int first, int last);
